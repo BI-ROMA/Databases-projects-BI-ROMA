@@ -1,0 +1,6 @@
+CREATE SCHEMA [goal]
+    AUTHORIZATION [dbo];
+
+
+GO
+

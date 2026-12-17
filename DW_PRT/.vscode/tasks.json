@@ -1,0 +1,21 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "sqlproj: Build DW_PRT",
+			"type": "process",
+			"command": "dotnet",
+			"args": [
+				"build",
+				"c:/Users/r_mejia/OneDrive - DSROMA/Business Intelligence/Roma/Resources/DATABASE PROJECTS/DW_PRT/DW_PRT.sqlproj"
+			],
+			"problemMatcher": "$sqlproj-problem-matcher",
+			"isBackground": true,
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"detail": "Builds the DW_PRT SQL project"
+		}
+	]
+}
