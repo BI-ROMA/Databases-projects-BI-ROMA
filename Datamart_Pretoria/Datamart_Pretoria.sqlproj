@@ -10,6 +10,19 @@
   <ItemGroup>
     <None Include=".vscode\tasks.json" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DW_PRT\DW_PRT.sqlproj">
+      <Name>DW_PRT</Name>
+      <Project>{F4590584-948E-42CE-ABAB-406F200521BF}</Project>
+      <Private>True</Private>
+      <DatabaseVariableLiteralValue>DW_PRT</DatabaseVariableLiteralValue>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- El login es del servidor y ya lo declara DW_PRT; repetirlo aqui da error SQL71508 -->
+    <Build Remove="Security\DSROMASAC_r_mejia.sql" />
+    <None Include="Security\DSROMASAC_r_mejia.sql" />
+  </ItemGroup>
   <Target Name="BeforeBuild">
     <Delete Files="$(BaseIntermediateOutputPath)\project.assets.json" />
   </Target>

@@ -26,7 +26,9 @@ CREATE TABLE [dbo].[DimDates] (
     [DaysLeftToEnd]      SMALLINT     NULL,
     [Holiday]            BIT          NULL
 );
+GO
 
-
+ALTER TABLE [dbo].[DimDates]
+    ADD CONSTRAINT [PK_DimDates] PRIMARY KEY CLUSTERED ([DateKey] ASC);
 GO
 
