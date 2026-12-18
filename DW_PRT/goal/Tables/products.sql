@@ -20,7 +20,14 @@ CREATE TABLE [goal].[products] (
     [last_purchase_date]       DATE            NULL,
     [last_purchase_price]      DECIMAL (38, 8) NULL,
     [product_clasification_id] BIGINT          NULL,
-    [id]                       BIGINT          NULL
+    [id]                       BIGINT          NULL,
+    [company_id]               BIGINT          NULL,
+    [buy_product_factor]       DECIMAL (38, 8) NULL,
+    [warehousing_factor]       DECIMAL (38, 8) NULL,
+    [buy_product_measure]      VARCHAR (MAX)   NULL,
+    [sell_product_factor]      DECIMAL (38, 8) NULL,
+    [warehousing_measure]      VARCHAR (MAX)   NULL,
+    [sell_product_measure]     VARCHAR (MAX)   NULL
 );
 
 

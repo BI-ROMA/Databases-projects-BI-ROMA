@@ -12,7 +12,8 @@ CREATE TABLE [goal].[sales_team_groups] (
     [created_at]             DATETIME      NULL,
     [updated_at]             DATETIME      NULL,
     [territory_id]           BIGINT        NULL,
-    [sales_team_id]          BIGINT        NULL
+    [sales_team_id]          BIGINT        NULL,
+    [auto_confirm_orders]    VARCHAR (MAX) NULL
 );
 
 

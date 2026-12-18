@@ -8,7 +8,8 @@ CREATE TABLE [goal].[brands] (
     [status]                 VARCHAR (MAX) NULL,
     [created_at]             DATETIME      NULL,
     [updated_at]             DATETIME      NULL,
-    [id]                     BIGINT        NULL
+    [id]                     BIGINT        NULL,
+    [company_id]             BIGINT        NULL
 );
 
 

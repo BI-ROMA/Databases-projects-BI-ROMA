@@ -15,7 +15,8 @@ CREATE TABLE [goal].[branches] (
     [updated_at]                         DATETIME      NULL,
     [order_attention_sla_working_days]   BIGINT        NULL,
     [order_attention_sla_warning_hours]  BIGINT        NULL,
-    [order_attention_sla_critical_hours] BIGINT        NULL
+    [order_attention_sla_critical_hours] BIGINT        NULL,
+    [auto_confirm_orders]                VARCHAR (MAX) NULL
 );
 
 
