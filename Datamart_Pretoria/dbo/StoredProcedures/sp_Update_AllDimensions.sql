@@ -65,8 +65,7 @@ BEGIN
         ( 2, 'sp_Update_DimSuppliers',        0),
         ( 3, 'sp_Update_DimClassifications',  0),
         ( 4, 'sp_Update_DimProducts',         0),  -- requiere DimSuppliers + DimClassifications
-        ( 5, 'sp_Update_DimTerritories',      0),
-        ( 6, 'sp_Update_DimWarehouses',       0);  -- requiere DimTerritories (fila 0)
+        ( 5, 'sp_Update_DimWarehouses',       0);  -- tambien crea la fila 0 de DimTerritories
 
     SELECT @Total = COUNT(*) FROM @Plan;
 

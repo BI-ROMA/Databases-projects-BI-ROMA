@@ -12,7 +12,7 @@ CREATE TABLE [dbo].[DimProducts] (
     [Name_Brand]          VARCHAR (100)   NULL,
     [Promotion]           CHAR (1)        NULL,
     [UnitMax]             CHAR (3)        NULL,
-    [Pieces]              SMALLINT        NULL,
+    [Pieces]              INT             NULL,
     [UnitMin]             CHAR (3)        NULL,
     [AvgCost]             DECIMAL (18, 4) NULL,
     [WholePrice]          DECIMAL (18, 4) NULL,

@@ -3,7 +3,7 @@
   Origen  : DW_PRT.goal.products + brands, solo company_id = 19 y status = 'A'
   Requiere: DimSuppliers y DimClassifications ya cargadas (sin dato o inactivo en Goal -> Id 0)
   Empaque : UnitMax y Pieces = medida y factor de VENTA (sell_product_measure / sell_product_factor).
-            Factor 0 o vacio en Goal -> NULL.
+            Factor 0, vacio o fuera de rango (INT) en Goal -> NULL.
   IsActive: 'A' si viene con status = 'A'; 'I' cuando deja de venir activo.
   Sin origen en Goal (quedan NULL): ProductGroup, IdBrand, Promotion, RetailPrice, TreeType,
             InventoryItem, WholeMarginPercent, RetailMarginPercent, IsAnalyzed, CommercialClass.
@@ -36,7 +36,7 @@ BEGIN
             Code_Brand       varchar(100)   COLLATE DATABASE_DEFAULT NULL,
             Name_Brand       varchar(100)   COLLATE DATABASE_DEFAULT NULL,
             UnitMax          char(3)        COLLATE DATABASE_DEFAULT NULL,
-            Pieces           smallint       NULL,
+            Pieces           int            NULL,
             UnitMin          char(3)        COLLATE DATABASE_DEFAULT NOT NULL,
             AvgCost          decimal(18, 4) NULL,
             WholePrice       decimal(18, 4) NULL,
@@ -56,7 +56,7 @@ BEGIN
             NULLIF(LEFT(TRIM(b.code), 100), ''),
             NULLIF(LEFT(TRIM(b.name), 100), ''),
             NULLIF(LEFT(TRIM(p.sell_product_measure), 3), ''),
-            NULLIF(CONVERT(smallint, p.sell_product_factor), 0),
+            NULLIF(TRY_CONVERT(int, p.sell_product_factor), 0),
             'PZA',
             p.cost,                  -- por pieza; por confirmar en Goal: promedio o ultimo
             p.price,                 -- por confirmar en Goal: que equivale a la lista mayorista

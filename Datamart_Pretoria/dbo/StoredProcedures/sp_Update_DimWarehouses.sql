@@ -1,7 +1,7 @@
 /*==================================================================================================
   dbo.sp_Update_DimWarehouses
   Origen  : DW_PRT.goal.warehouses, solo company_id = 19 y status = 'A'
-  Requiere: DimTerritories (la fila 0 es el territorio por defecto)
+  Requiere: DimTerritories, que se llena a mano (sin SP). Aqui solo se crea su fila 0
   Fila 0  : 'SIN ALMACEN'
   Manual  : IdTerritory y WarehouseNameShort (este SP no los toca). Un almacen nuevo entra con
             IdTerritory = 0 hasta que se le asigne su territorio a mano.
@@ -22,7 +22,7 @@ BEGIN
         ----------------------------------------------------------------------------------------
         DROP TABLE IF EXISTS #GoalWarehouses;
         CREATE TABLE #GoalWarehouses (
-            WarehouseCode varchar(10)  COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
+            WarehouseCode varchar(50)  COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
             WarehouseName varchar(100) COLLATE DATABASE_DEFAULT NULL,
             Active        char(1)      COLLATE DATABASE_DEFAULT NOT NULL
         );
@@ -40,8 +40,16 @@ BEGIN
         BEGIN TRANSACTION;
 
         ----------------------------------------------------------------------------------------
-        -- PASO 2: fila 0 = sin dato
+        -- PASO 2: fila 0 = sin dato. Primero la del territorio: el almacen la referencia (FK)
         ----------------------------------------------------------------------------------------
+        IF NOT EXISTS (SELECT 1 FROM dbo.DimTerritories WHERE IdTerritory = 0)
+        BEGIN
+            SET IDENTITY_INSERT dbo.DimTerritories ON;
+            INSERT INTO dbo.DimTerritories (IdTerritory, TerritoryCode, TerritoryName, Active)
+            VALUES (0, '-', 'SIN TERRITORIO', 'A');
+            SET IDENTITY_INSERT dbo.DimTerritories OFF;
+        END
+
         IF NOT EXISTS (SELECT 1 FROM dbo.DimWarehouses WHERE IdWarehouse = 0)
         BEGIN
             SET IDENTITY_INSERT dbo.DimWarehouses ON;

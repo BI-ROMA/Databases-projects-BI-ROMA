@@ -1,6 +1,6 @@
 CREATE TABLE [dbo].[DimWarehouses] (
     [IdWarehouse]        SMALLINT      IDENTITY (0, 1) NOT NULL,
-    [WarehouseCode]      VARCHAR (10)  NULL,
+    [WarehouseCode]      VARCHAR (50)  NULL,
     [WarehouseName]      VARCHAR (100) NULL,
     [WarehouseNameShort] VARCHAR (100) NULL,
     [Active]             CHAR (1)      NULL,
