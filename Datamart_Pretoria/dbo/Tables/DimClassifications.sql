@@ -33,20 +33,16 @@ ALTER TABLE [dbo].[DimClassifications]
     ADD CONSTRAINT [PK_DimClassifications] PRIMARY KEY CLUSTERED ([IdClassification] ASC);
 GO
 
-
-CREATE   TRIGGER [dbo].[trg_DimClassifications_updateDate]
+CREATE TRIGGER [dbo].[trg_DimClassifications_log]
 ON [dbo].[DimClassifications]
 AFTER UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
-    IF UPDATE(UpdateDate) RETURN;   -- evita que el trigger se dispare a sí mismo
 
-    DECLARE @chg TABLE (IdClassification int PRIMARY KEY);   -- filas que realmente cambiaron
-
-    -------- LOG: antes/después de las filas que realmente cambiaron --------
+    -- Guarda el antes y el despues de las filas que realmente cambiaron. CreateDate y UpdateDate
+    -- son fechas de Goal y no cuentan como cambio: si solo cambian ellas, no se registra nada.
     INSERT INTO dbo.DimXProcessLOG (RunId, TableName, RecordId, OldData, NewData, Changes)
-    OUTPUT CONVERT(int, inserted.RecordId) INTO @chg (IdClassification)
     SELECT CONVERT(uniqueidentifier, SESSION_CONTEXT(N'RunId')),   -- NULL si no viene del SP
            'DimClassifications', x.Id, x.OldData, x.NewData, c.Changes
     FROM (
@@ -59,15 +55,9 @@ BEGIN
         SELECT STRING_AGG(CONCAT(a.[key], ': ', ISNULL(a.[value], 'NULL'), ' -> ', ISNULL(n.[value], 'NULL')), ' | ')
         FROM OPENJSON(x.OldData) a
         INNER JOIN OPENJSON(x.NewData) n ON n.[key] = a.[key]
-        WHERE NOT EXISTS (SELECT a.[value] INTERSECT SELECT n.[value])
+        WHERE a.[key] NOT IN ('CreateDate', 'UpdateDate')
+          AND NOT EXISTS (SELECT a.[value] INTERSECT SELECT n.[value])
     ) c (Changes)
-    WHERE x.OldData <> x.NewData;
-    --------------------------------------------------------------------------
-
-    UPDATE t
-    SET t.UpdateDate = SYSDATETIME()
-    FROM dbo.DimClassifications AS t
-    INNER JOIN @chg AS c ON t.IdClassification = c.IdClassification;   -- solo lo que cambió
+    WHERE c.Changes IS NOT NULL;
 END;
 GO
-

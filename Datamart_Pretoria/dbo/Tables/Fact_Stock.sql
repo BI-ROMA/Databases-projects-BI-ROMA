@@ -2,7 +2,6 @@ CREATE TABLE [dbo].[Fact_Stock] (
     [DateKey]            INT             NOT NULL,
     [Period]             CHAR (6)        NULL,
     [IdWarehouse]        SMALLINT        NOT NULL,
-    [IdTerritory]        SMALLINT        NOT NULL,
     [IdProduct]          SMALLINT        NOT NULL,
     [IdClassification]   SMALLINT        NOT NULL,
     [IdSupplier]         SMALLINT        NOT NULL,
@@ -17,12 +16,10 @@ CREATE TABLE [dbo].[Fact_Stock] (
     [UnitMinValuedStock] DECIMAL (18, 4) NULL,
     [UnitMinCommitted]   DECIMAL (18, 4) NULL,
     [Weight]             DECIMAL (18, 4) NULL,
-    [UME]                DECIMAL (18, 4) NULL
+    [UME]                DECIMAL (18, 4) NULL,
+    [CreateDate]         DATETIME        NULL,
+    [UpdateDate]         DATETIME        NULL
 );
-GO
-
-ALTER TABLE [dbo].[Fact_Stock]
-    ADD CONSTRAINT [FK_Fact_Stock_DimTerritories] FOREIGN KEY ([IdTerritory]) REFERENCES [dbo].[DimTerritories] ([IdTerritory]);
 GO
 
 ALTER TABLE [dbo].[Fact_Stock]
@@ -46,5 +43,5 @@ ALTER TABLE [dbo].[Fact_Stock]
 GO
 
 ALTER TABLE [dbo].[Fact_Stock]
-    ADD CONSTRAINT [PK_Fact_Stock] PRIMARY KEY CLUSTERED ([DateKey] ASC, [IdWarehouse] ASC, [IdTerritory] ASC, [IdProduct] ASC, [IdClassification] ASC, [IdSupplier] ASC);
+    ADD CONSTRAINT [PK_Fact_Stock] PRIMARY KEY CLUSTERED ([DateKey] ASC, [IdWarehouse] ASC, [IdProduct] ASC, [IdClassification] ASC, [IdSupplier] ASC);
 GO

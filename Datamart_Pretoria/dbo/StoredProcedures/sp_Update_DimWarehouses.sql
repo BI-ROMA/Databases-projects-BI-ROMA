@@ -1,10 +1,11 @@
 /*==================================================================================================
   dbo.sp_Update_DimWarehouses
   Origen  : DW_PRT.goal.warehouses, solo company_id = 19 y status = 'A'
-  Requiere: DimTerritories, que se llena a mano (sin SP). Aqui solo se crea su fila 0
   Fila 0  : 'SIN ALMACEN'
-  Manual  : IdTerritory y WarehouseNameShort (este SP no los toca). Un almacen nuevo entra con
-            IdTerritory = 0 hasta que se le asigne su territorio a mano.
+  Corto   : WarehouseNameShort = 'ALMACEN <SEDE>' (Chiclayo, Jaen o Piura); si el nombre no trae la
+            sede, queda el nombre completo. Solo se llena si esta en NULL, asi que respeta lo
+            corregido a mano. Para recalcularlo, ponerlo en NULL.
+  Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimWarehouses]
 AS
@@ -22,15 +23,24 @@ BEGIN
         ----------------------------------------------------------------------------------------
         DROP TABLE IF EXISTS #GoalWarehouses;
         CREATE TABLE #GoalWarehouses (
-            WarehouseCode varchar(50)  COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
-            WarehouseName varchar(100) COLLATE DATABASE_DEFAULT NULL,
-            Active        char(1)      COLLATE DATABASE_DEFAULT NOT NULL
+            WarehouseCode      varchar(50)  COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
+            WarehouseName      varchar(100) COLLATE DATABASE_DEFAULT NULL,
+            WarehouseNameShort varchar(100) COLLATE DATABASE_DEFAULT NULL,
+            CreateDate         datetime     NULL,
+            UpdateDate         datetime     NULL,
+            Active             char(1)      COLLATE DATABASE_DEFAULT NOT NULL
         );
 
-        INSERT INTO #GoalWarehouses (WarehouseCode, WarehouseName, Active)
+        INSERT INTO #GoalWarehouses (WarehouseCode, WarehouseName, WarehouseNameShort, CreateDate, UpdateDate, Active)
         SELECT
             TRIM(w.code),
             LEFT(TRIM(w.name), 100),
+            CASE WHEN w.name COLLATE Latin1_General_CI_AI LIKE '%CHICLAYO%' THEN 'ALMACEN CHICLAYO'
+                 WHEN w.name COLLATE Latin1_General_CI_AI LIKE '%JAEN%'     THEN 'ALMACEN JAEN'
+                 WHEN w.name COLLATE Latin1_General_CI_AI LIKE '%PIURA%'    THEN 'ALMACEN PIURA'
+                 ELSE LEFT(TRIM(w.name), 100) END,
+            w.created_at,
+            w.updated_at,
             'A'
         FROM DW_PRT.goal.warehouses w
         WHERE w.company_id = @CompanyId
@@ -40,29 +50,21 @@ BEGIN
         BEGIN TRANSACTION;
 
         ----------------------------------------------------------------------------------------
-        -- PASO 2: fila 0 = sin dato. Primero la del territorio: el almacen la referencia (FK)
+        -- PASO 2: fila 0 = sin dato
         ----------------------------------------------------------------------------------------
-        IF NOT EXISTS (SELECT 1 FROM dbo.DimTerritories WHERE IdTerritory = 0)
-        BEGIN
-            SET IDENTITY_INSERT dbo.DimTerritories ON;
-            INSERT INTO dbo.DimTerritories (IdTerritory, TerritoryCode, TerritoryName, Active)
-            VALUES (0, '-', 'SIN TERRITORIO', 'A');
-            SET IDENTITY_INSERT dbo.DimTerritories OFF;
-        END
-
         IF NOT EXISTS (SELECT 1 FROM dbo.DimWarehouses WHERE IdWarehouse = 0)
         BEGIN
             SET IDENTITY_INSERT dbo.DimWarehouses ON;
-            INSERT INTO dbo.DimWarehouses (IdWarehouse, WarehouseCode, WarehouseName, Active, IdTerritory)
-            VALUES (0, '-', 'SIN ALMACEN', 'A', 0);
+            INSERT INTO dbo.DimWarehouses (IdWarehouse, WarehouseCode, WarehouseName, WarehouseNameShort, Active)
+            VALUES (0, '-', 'SIN ALMACEN', 'SIN ALMACEN', 'A');
             SET IDENTITY_INSERT dbo.DimWarehouses OFF;
         END
 
         ----------------------------------------------------------------------------------------
-        -- PASO 3: insertar almacenes nuevos (IdTerritory = 0 por default)
+        -- PASO 3: insertar almacenes nuevos
         ----------------------------------------------------------------------------------------
-        INSERT INTO dbo.DimWarehouses (WarehouseCode, WarehouseName, Active)
-        SELECT s.WarehouseCode, s.WarehouseName, s.Active
+        INSERT INTO dbo.DimWarehouses (WarehouseCode, WarehouseName, WarehouseNameShort, CreateDate, UpdateDate, Active)
+        SELECT s.WarehouseCode, s.WarehouseName, s.WarehouseNameShort, s.CreateDate, s.UpdateDate, s.Active
         FROM #GoalWarehouses s
         WHERE NOT EXISTS (
             SELECT 1 FROM dbo.DimWarehouses d
@@ -73,14 +75,17 @@ BEGIN
         -- PASO 4: actualizar solo las filas que cambiaron (INTERSECT trata NULL = NULL)
         ----------------------------------------------------------------------------------------
         UPDATE d
-            SET d.WarehouseName = s.WarehouseName,
-                d.Active        = s.Active
+            SET d.WarehouseName      = s.WarehouseName,
+                d.WarehouseNameShort = ISNULL(d.WarehouseNameShort, s.WarehouseNameShort),
+                d.CreateDate         = s.CreateDate,
+                d.UpdateDate         = s.UpdateDate,
+                d.Active             = s.Active
         FROM dbo.DimWarehouses d
         INNER JOIN #GoalWarehouses s ON s.WarehouseCode = d.WarehouseCode
         WHERE NOT EXISTS (
-            SELECT d.WarehouseName, d.Active
+            SELECT d.WarehouseName, d.WarehouseNameShort, d.CreateDate, d.UpdateDate, d.Active
             INTERSECT
-            SELECT s.WarehouseName, s.Active
+            SELECT s.WarehouseName, ISNULL(d.WarehouseNameShort, s.WarehouseNameShort), s.CreateDate, s.UpdateDate, s.Active
         );
 
         ----------------------------------------------------------------------------------------

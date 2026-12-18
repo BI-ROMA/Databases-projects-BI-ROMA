@@ -1,12 +1,15 @@
 /*==================================================================================================
   dbo.sp_Update_DimProducts
-  Origen  : DW_PRT.goal.products + brands, solo company_id = 19 y status = 'A'
-  Requiere: DimSuppliers y DimClassifications ya cargadas (sin dato o inactivo en Goal -> Id 0)
+  Origen  : DW_PRT.goal.products, solo company_id = 19 y status = 'A'
+  Requiere: DimSuppliers, DimClassifications y DimBrands ya cargadas (sin dato o inactivo -> Id 0)
   Empaque : UnitMax y Pieces = medida y factor de VENTA (sell_product_measure / sell_product_factor).
             Factor 0, vacio o fuera de rango (INT) en Goal -> NULL.
   IsActive: 'A' si viene con status = 'A'; 'I' cuando deja de venir activo.
-  Sin origen en Goal (quedan NULL): ProductGroup, IdBrand, Promotion, RetailPrice, TreeType,
-            InventoryItem, WholeMarginPercent, RetailMarginPercent, IsAnalyzed, CommercialClass.
+  Promotion: 'Y' = bonificacion o promocion. Regla provisional: por palabras en el nombre, por el
+            4to caracter del codigo o por la linea/categoria. Solo se llena si esta en NULL, asi que
+            respeta lo corregido a mano. Para recalcular un producto, ponerla en NULL.
+  Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
+  Sin origen en Goal (quedan NULL): RetailPrice, WholeMarginPercent, RetailMarginPercent.
   Manual  : UME (default 0; este SP no la toca)
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimProducts]
@@ -33,8 +36,10 @@ BEGIN
             ProductName      varchar(250)   COLLATE DATABASE_DEFAULT NULL,
             IdClassification smallint       NOT NULL,
             IdSupplier       smallint       NOT NULL,
-            Code_Brand       varchar(100)   COLLATE DATABASE_DEFAULT NULL,
-            Name_Brand       varchar(100)   COLLATE DATABASE_DEFAULT NULL,
+            IdBrand          smallint       NOT NULL,
+            CreateDate       datetime       NULL,
+            UpdateDate       datetime       NULL,
+            Promotion        char(1)        COLLATE DATABASE_DEFAULT NOT NULL,
             UnitMax          char(3)        COLLATE DATABASE_DEFAULT NULL,
             Pieces           int            NULL,
             UnitMin          char(3)        COLLATE DATABASE_DEFAULT NOT NULL,
@@ -46,15 +51,22 @@ BEGIN
         );
 
         INSERT INTO #GoalProducts (
-            ProductCode, ProductName, IdClassification, IdSupplier, Code_Brand, Name_Brand,
+            ProductCode, ProductName, IdClassification, IdSupplier, IdBrand, CreateDate, UpdateDate, Promotion,
             UnitMax, Pieces, UnitMin, AvgCost, WholePrice, Weight, ProductCodeX, IsActive)
         SELECT
             TRIM(p.code),
             LEFT(TRIM(p.name), 250),
             ISNULL(dc.IdClassification, 0),
             ISNULL(ds.IdSupplier, 0),
-            NULLIF(LEFT(TRIM(b.code), 100), ''),
-            NULLIF(LEFT(TRIM(b.name), 100), ''),
+            ISNULL(db.IdBrand, 0),
+            p.created_at,
+            p.updated_at,
+            CASE WHEN p.name LIKE '%PROMO%'  OR p.name LIKE '%BONIF%'  OR p.name LIKE '%OBSEQUIO%'
+                   OR p.name LIKE '%GRATIS%' OR p.name LIKE '%SORTEO%'
+                   OR SUBSTRING(TRIM(p.code), 4, 1) = 'P'
+                   OR dc.Name_Line     LIKE '%MERCHANDISING%' OR dc.Name_Line     LIKE '%OTRO%'
+                   OR dc.Name_Category LIKE '%MERCHANDISING%' OR dc.Name_Category LIKE '%OTRO%'
+                 THEN 'Y' ELSE 'N' END,
             NULLIF(LEFT(TRIM(p.sell_product_measure), 3), ''),
             NULLIF(TRY_CONVERT(int, p.sell_product_factor), 0),
             'PZA',
@@ -74,6 +86,8 @@ BEGIN
             ON dc.ClassificationCode = TRIM(c.code) COLLATE DATABASE_DEFAULT
         LEFT JOIN DW_PRT.goal.brands b
             ON b.id = p.brand_id AND b.company_id = @CompanyId AND b.status = 'A'
+        LEFT JOIN dbo.DimBrands db
+            ON db.BrandCode = TRIM(b.code) COLLATE DATABASE_DEFAULT
         WHERE p.company_id = @CompanyId
           AND p.status = 'A'
           AND NULLIF(TRIM(p.code), '') IS NOT NULL;
@@ -84,10 +98,10 @@ BEGIN
         -- PASO 2: insertar productos nuevos
         ----------------------------------------------------------------------------------------
         INSERT INTO dbo.DimProducts (
-            ProductCode, ProductName, IdClassification, IdSupplier, Code_Brand, Name_Brand,
+            ProductCode, ProductName, IdClassification, IdSupplier, IdBrand, CreateDate, UpdateDate, Promotion,
             UnitMax, Pieces, UnitMin, AvgCost, WholePrice, Weight, ProductCodeX, IsActive)
         SELECT
-            s.ProductCode, s.ProductName, s.IdClassification, s.IdSupplier, s.Code_Brand, s.Name_Brand,
+            s.ProductCode, s.ProductName, s.IdClassification, s.IdSupplier, s.IdBrand, s.CreateDate, s.UpdateDate, s.Promotion,
             s.UnitMax, s.Pieces, s.UnitMin, s.AvgCost, s.WholePrice, s.Weight, s.ProductCodeX, s.IsActive
         FROM #GoalProducts s
         WHERE NOT EXISTS (
@@ -103,8 +117,10 @@ BEGIN
             SET d.ProductName      = s.ProductName,
                 d.IdClassification = s.IdClassification,
                 d.IdSupplier       = s.IdSupplier,
-                d.Code_Brand       = s.Code_Brand,
-                d.Name_Brand       = s.Name_Brand,
+                d.IdBrand          = s.IdBrand,
+                d.CreateDate       = s.CreateDate,
+                d.UpdateDate       = s.UpdateDate,
+                d.Promotion        = ISNULL(d.Promotion, s.Promotion),
                 d.UnitMax          = s.UnitMax,
                 d.Pieces           = s.Pieces,
                 d.UnitMin          = s.UnitMin,
@@ -116,10 +132,10 @@ BEGIN
         FROM dbo.DimProducts d
         INNER JOIN #GoalProducts s ON s.ProductCode = d.ProductCode
         WHERE NOT EXISTS (
-            SELECT d.ProductName, d.IdClassification, d.IdSupplier, d.Code_Brand, d.Name_Brand,
+            SELECT d.ProductName, d.IdClassification, d.IdSupplier, d.IdBrand, d.CreateDate, d.UpdateDate, d.Promotion,
                    d.UnitMax, d.Pieces, d.UnitMin, d.AvgCost, d.WholePrice, d.Weight, d.ProductCodeX, d.IsActive
             INTERSECT
-            SELECT s.ProductName, s.IdClassification, s.IdSupplier, s.Code_Brand, s.Name_Brand,
+            SELECT s.ProductName, s.IdClassification, s.IdSupplier, s.IdBrand, s.CreateDate, s.UpdateDate, ISNULL(d.Promotion, s.Promotion),
                    s.UnitMax, s.Pieces, s.UnitMin, s.AvgCost, s.WholePrice, s.Weight, s.ProductCodeX, s.IsActive
         );
 

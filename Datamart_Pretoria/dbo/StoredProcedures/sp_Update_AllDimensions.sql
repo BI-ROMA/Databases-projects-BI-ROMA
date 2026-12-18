@@ -18,7 +18,7 @@
       anterior. Cada paso es su propia unidad de trabajo.
 
    2. @ContinueOnError = 0 POR DEFECTO.
-      Con dependencias encadenadas (Suppliers + Classifications -> Products),
+      Con dependencias encadenadas (Suppliers + Classifications + Brands -> Products),
       seguir despues de un fallo produce dimensiones a medio cargar que el
       cubo levanta como si fueran validas. Mejor parar y avisar.
 
@@ -64,8 +64,10 @@ BEGIN
         ( 1, 'sp_Update_DimDates',            0),  -- solo escribe antes de las 6 a. m. (o con @Forzar = 1)
         ( 2, 'sp_Update_DimSuppliers',        0),
         ( 3, 'sp_Update_DimClassifications',  0),
-        ( 4, 'sp_Update_DimProducts',         0),  -- requiere DimSuppliers + DimClassifications
-        ( 5, 'sp_Update_DimWarehouses',       0);  -- tambien crea la fila 0 de DimTerritories
+        ( 4, 'sp_Update_DimBrands',           0),
+        ( 5, 'sp_Update_DimProducts',         0),  -- requiere DimSuppliers + DimClassifications + DimBrands
+        ( 6, 'sp_Update_DimWarehouses',       0),
+        ( 7, 'sp_Update_DimVisitDay',         0);
 
     SELECT @Total = COUNT(*) FROM @Plan;
 

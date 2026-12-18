@@ -6,6 +6,7 @@
                nivel 1 = Line, nivel 2 = Category, nivel 3 = Family, nivel 4 = Content
            Un nivel que la clasificacion no alcanza queda como 'SIN <NIVEL>'.
   Fila 0 : 'SIN CLASIFICACION'
+  Fechas : CreateDate y UpdateDate son created_at y updated_at de Goal
   Nota   : el nivel se cuenta desde la raiz siguiendo parent_id, no se lee de la columna level.
            Un ancestro inactivo se conserva solo para dar nombre a su nivel: si se quitara, sus
            hijos subirian de nivel (una Family pasaria a ser Line).
@@ -29,15 +30,18 @@ BEGIN
         ----------------------------------------------------------------------------------------
         DROP TABLE IF EXISTS #Nodes;
         CREATE TABLE #Nodes (
-            Id       bigint       NOT NULL PRIMARY KEY,
-            ParentId bigint       NULL,
-            Code     varchar(50)  COLLATE DATABASE_DEFAULT NULL,
-            Name     varchar(100) COLLATE DATABASE_DEFAULT NULL,
-            IsActive char(1)      COLLATE DATABASE_DEFAULT NOT NULL
+            Id         bigint       NOT NULL PRIMARY KEY,
+            ParentId   bigint       NULL,
+            Code       varchar(50)  COLLATE DATABASE_DEFAULT NULL,
+            Name       varchar(100) COLLATE DATABASE_DEFAULT NULL,
+            CreateDate datetime     NULL,
+            UpdateDate datetime     NULL,
+            IsActive   char(1)      COLLATE DATABASE_DEFAULT NOT NULL
         );
 
-        INSERT INTO #Nodes (Id, ParentId, Code, Name, IsActive)
+        INSERT INTO #Nodes (Id, ParentId, Code, Name, CreateDate, UpdateDate, IsActive)
         SELECT c.id, c.parent_id, NULLIF(TRIM(c.code), ''), NULLIF(LEFT(TRIM(c.name), 100), ''),
+               c.created_at, c.updated_at,
                CASE WHEN c.company_id = @CompanyId AND c.status = 'A' THEN 'A' ELSE 'I' END
         FROM DW_PRT.goal.product_clasifications c
         WHERE c.id IS NOT NULL;
@@ -73,13 +77,15 @@ BEGIN
             Name_Family         varchar(100) COLLATE DATABASE_DEFAULT NOT NULL,
             Code_Content        varchar(50)  COLLATE DATABASE_DEFAULT NOT NULL,
             Name_Content        varchar(100) COLLATE DATABASE_DEFAULT NOT NULL,
+            CreateDate          datetime     NULL,
+            UpdateDate          datetime     NULL,
             IsActive            char(1)      COLLATE DATABASE_DEFAULT NOT NULL
         );
 
         INSERT INTO #GoalClassifications (
             ClassificationCode, ClassificationName, ClassificationLevel,
             Code_Line, Name_Line, Code_Category, Name_Category,
-            Code_Family, Name_Family, Code_Content, Name_Content, IsActive)
+            Code_Family, Name_Family, Code_Content, Name_Content, CreateDate, UpdateDate, IsActive)
         SELECT
             n.Code,
             n.Name,
@@ -92,6 +98,8 @@ BEGIN
             ISNULL(CASE v.Level WHEN 3 THEN n.Name WHEN 4 THEN p1.Name END, 'SIN FAMILIA'),
             ISNULL(CASE v.Level WHEN 4 THEN n.Code END, 'SIN CONTENIDO'),
             ISNULL(CASE v.Level WHEN 4 THEN n.Name END, 'SIN CONTENIDO'),
+            n.CreateDate,
+            n.UpdateDate,
             n.IsActive
         FROM #Nodes n
         LEFT JOIN #Nodes p1 ON p1.Id = n.ParentId
@@ -133,11 +141,11 @@ BEGIN
         INSERT INTO dbo.DimClassifications (
             ClassificationCode, ClassificationName, ClassificationLevel,
             Code_Line, Name_Line, Code_Category, Name_Category,
-            Code_Family, Name_Family, Code_Content, Name_Content, IsActive)
+            Code_Family, Name_Family, Code_Content, Name_Content, CreateDate, UpdateDate, IsActive)
         SELECT
             s.ClassificationCode, s.ClassificationName, s.ClassificationLevel,
             s.Code_Line, s.Name_Line, s.Code_Category, s.Name_Category,
-            s.Code_Family, s.Name_Family, s.Code_Content, s.Name_Content, s.IsActive
+            s.Code_Family, s.Name_Family, s.Code_Content, s.Name_Content, s.CreateDate, s.UpdateDate, s.IsActive
         FROM #GoalClassifications s
         WHERE NOT EXISTS (
             SELECT 1 FROM dbo.DimClassifications d
@@ -158,17 +166,19 @@ BEGIN
                 d.Name_Family         = s.Name_Family,
                 d.Code_Content        = s.Code_Content,
                 d.Name_Content        = s.Name_Content,
+                d.CreateDate          = s.CreateDate,
+                d.UpdateDate          = s.UpdateDate,
                 d.IsActive            = s.IsActive
         FROM dbo.DimClassifications d
         INNER JOIN #GoalClassifications s ON s.ClassificationCode = d.ClassificationCode
         WHERE NOT EXISTS (
             SELECT d.ClassificationName, d.ClassificationLevel, d.Code_Line, d.Name_Line,
                    d.Code_Category, d.Name_Category, d.Code_Family, d.Name_Family,
-                   d.Code_Content, d.Name_Content, d.IsActive
+                   d.Code_Content, d.Name_Content, d.CreateDate, d.UpdateDate, d.IsActive
             INTERSECT
             SELECT s.ClassificationName, s.ClassificationLevel, s.Code_Line, s.Name_Line,
                    s.Code_Category, s.Name_Category, s.Code_Family, s.Name_Family,
-                   s.Code_Content, s.Name_Content, s.IsActive
+                   s.Code_Content, s.Name_Content, s.CreateDate, s.UpdateDate, s.IsActive
         );
 
         ----------------------------------------------------------------------------------------

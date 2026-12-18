@@ -3,7 +3,6 @@
   Origen  : DW_PRT.dw.Stock (foto diaria del stock)
   Requiere: DimDates con la fecha, DimWarehouses y DimProducts ya cargadas
   Reglas  : solo almacenes y productos activos (el stock de productos inactivos no se carga).
-            El territorio sale de DimWarehouses.IdTerritory, que se mantiene a mano.
   Uso     : EXEC dbo.sp_Update_Fact_Stock;                       -- hoy
             EXEC dbo.sp_Update_Fact_Stock @DateKey = 20261218;   -- otro dia
             Reprocesar un dia pasado usa las dimensiones de HOY: lo que se desactivo despues
@@ -35,16 +34,15 @@ BEGIN
         DELETE FROM dbo.Fact_Stock WHERE DateKey = @DateKey;
 
         INSERT INTO dbo.Fact_Stock (
-            DateKey, Period, IdWarehouse, IdTerritory, IdProduct, IdClassification, IdSupplier,
+            DateKey, Period, IdWarehouse, IdProduct, IdClassification, IdSupplier,
             Unit, Pieces,
             UnitMaxCost, UnitMaxStock, UnitMaxValuedStock, UnitMaxCommitted,
             UnitMinCost, UnitMinStock, UnitMinValuedStock, UnitMinCommitted,
-            Weight, UME)
+            Weight, UME, CreateDate, UpdateDate)
         SELECT
             @DateKey,
             LEFT(CONVERT(char(8), @DateKey), 6),
             b.IdWarehouse,
-            b.IdTerritory,
             c.IdProduct,
             c.IdClassification,
             c.IdSupplier,
@@ -59,7 +57,9 @@ BEGIN
             CONVERT(decimal(18, 4), ISNULL(a.UnitMinCost, 0) * a.UnitMinStock),
             a.UnitMinCommitted,
             CONVERT(int, a.UnitMinStock) * c.Weight,
-            CONVERT(int, a.UnitMinStock) * c.UME
+            CONVERT(int, a.UnitMinStock) * c.UME,
+            a.CreateDate,
+            a.UpdateDate
         FROM DW_PRT.dw.Stock a
         INNER JOIN dbo.DimWarehouses b
             ON b.WarehouseCode = a.WarehouseCode COLLATE DATABASE_DEFAULT AND b.Active = 'A'

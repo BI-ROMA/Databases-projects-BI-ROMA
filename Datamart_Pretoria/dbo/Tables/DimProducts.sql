@@ -2,14 +2,11 @@ CREATE TABLE [dbo].[DimProducts] (
     [IdProduct]           SMALLINT        IDENTITY (1, 1) NOT NULL,
     [ProductCode]         VARCHAR (20)    NOT NULL,
     [ProductName]         VARCHAR (250)   NULL,
-    [ProductGroup]        VARCHAR (100)   NULL,
     [IdClassification]    SMALLINT        NOT NULL,
     [IdSupplier]          SMALLINT        NOT NULL,
     [IdBrand]             SMALLINT        NULL,
     [CreateDate]          DATETIME        NULL,
     [UpdateDate]          DATETIME        NULL,
-    [Code_Brand]          VARCHAR (100)   NULL,
-    [Name_Brand]          VARCHAR (100)   NULL,
     [Promotion]           CHAR (1)        NULL,
     [UnitMax]             CHAR (3)        NULL,
     [Pieces]              INT             NULL,
@@ -19,14 +16,10 @@ CREATE TABLE [dbo].[DimProducts] (
     [RetailPrice]         DECIMAL (18, 4) NULL,
     [Weight]              DECIMAL (18, 6) NULL,
     [UME]                 DECIMAL (18, 6) NOT NULL,
-    [TreeType]            CHAR (1)        NULL,
-    [InventoryItem]       CHAR (1)        NULL,
     [WholeMarginPercent]  DECIMAL (18, 2) NULL,
     [RetailMarginPercent] DECIMAL (18, 2) NULL,
     [ProductCodeX]        VARCHAR (250)   NULL,
-    [IsActive]            CHAR (1)        NULL,
-    [IsAnalyzed]          CHAR (1)        NULL,
-    [CommercialClass]     VARCHAR (100)   NULL
+    [IsActive]            CHAR (1)        NULL
 );
 GO
 
@@ -40,6 +33,10 @@ GO
 
 ALTER TABLE [dbo].[DimProducts]
     ADD CONSTRAINT [FK_DimProducts_DimClassifications] FOREIGN KEY ([IdClassification]) REFERENCES [dbo].[DimClassifications] ([IdClassification]);
+GO
+
+ALTER TABLE [dbo].[DimProducts]
+    ADD CONSTRAINT [FK_DimProducts_DimBrands] FOREIGN KEY ([IdBrand]) REFERENCES [dbo].[DimBrands] ([IdBrand]);
 GO
 
 ALTER TABLE [dbo].[DimProducts]
@@ -62,20 +59,16 @@ ALTER TABLE [dbo].[DimProducts]
     ADD CONSTRAINT [PK_DimProducts] PRIMARY KEY CLUSTERED ([IdProduct] ASC);
 GO
 
-
-CREATE   TRIGGER [dbo].[trg_DimProducts_updateDate]
+CREATE TRIGGER [dbo].[trg_DimProducts_log]
 ON [dbo].[DimProducts]
 AFTER UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
-    IF UPDATE(UpdateDate) RETURN;   -- evita que el trigger se dispare a sí mismo
 
-    DECLARE @chg TABLE (IdProduct int PRIMARY KEY);   -- filas que realmente cambiaron
-
-    -------- LOG: antes/después de las filas que realmente cambiaron --------
+    -- Guarda el antes y el despues de las filas que realmente cambiaron. CreateDate y UpdateDate
+    -- son fechas de Goal y no cuentan como cambio: si solo cambian ellas, no se registra nada.
     INSERT INTO dbo.DimXProcessLOG (RunId, TableName, RecordId, OldData, NewData, Changes)
-    OUTPUT CONVERT(int, inserted.RecordId) INTO @chg (IdProduct)
     SELECT CONVERT(uniqueidentifier, SESSION_CONTEXT(N'RunId')),   -- NULL si no viene del SP
            'DimProducts', x.Id, x.OldData, x.NewData, c.Changes
     FROM (
@@ -88,15 +81,9 @@ BEGIN
         SELECT STRING_AGG(CONCAT(a.[key], ': ', ISNULL(a.[value], 'NULL'), ' -> ', ISNULL(n.[value], 'NULL')), ' | ')
         FROM OPENJSON(x.OldData) a
         INNER JOIN OPENJSON(x.NewData) n ON n.[key] = a.[key]
-        WHERE NOT EXISTS (SELECT a.[value] INTERSECT SELECT n.[value])
+        WHERE a.[key] NOT IN ('CreateDate', 'UpdateDate')
+          AND NOT EXISTS (SELECT a.[value] INTERSECT SELECT n.[value])
     ) c (Changes)
-    WHERE x.OldData <> x.NewData;
-    --------------------------------------------------------------------------
-
-    UPDATE t
-    SET t.UpdateDate = SYSDATETIME()
-    FROM dbo.DimProducts AS t
-    INNER JOIN @chg AS c ON t.IdProduct = c.IdProduct;   -- solo lo que cambió
+    WHERE c.Changes IS NOT NULL;
 END;
 GO
-

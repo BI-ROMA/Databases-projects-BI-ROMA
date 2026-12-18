@@ -7,6 +7,7 @@
            UnitMinCommitted = stock_reserved  (comprometido)
            UnitMinCost      = products.cost
            Unit y Pieces    = medida y factor de ALMACEN (warehousing_measure / warehousing_factor)
+           CreateDate, UpdateDate = created_at, updated_at de product_warehouses
   Unidad : UnitMin = piezas (asi viene de Goal); UnitMax = empaque = piezas / Pieces.
            Factor 0 o vacio en Goal -> Pieces y las columnas UnitMax quedan en NULL.
   Uso    : EXEC dw.sp_Update_Stock;   -- despues de la sincronizacion de Airbyte
@@ -33,7 +34,7 @@ BEGIN
         INSERT INTO dw.Stock (
             DateKey, WarehouseCode, SupplierCode, ProductCode, Unit, Pieces,
             UnitMaxCost, UnitMinCost, UnitMaxStock, UnitMinStock,
-            UnitMaxCommitted, UnitMinCommitted, CreateDate)
+            UnitMaxCommitted, UnitMinCommitted, CreateDate, UpdateDate)
         SELECT
             @DateKey,
             TRIM(w.code),
@@ -47,7 +48,8 @@ BEGIN
             ISNULL(pw.stock_on_hand, 0),
             ISNULL(pw.stock_reserved, 0) / NULLIF(p.warehousing_factor, 0),
             ISNULL(pw.stock_reserved, 0),
-            CONVERT(date, pw.updated_at)
+            pw.created_at,
+            pw.updated_at
         FROM goal.product_warehouses pw
         INNER JOIN goal.products p
             ON p.id = pw.product_id AND p.company_id = @CompanyId AND p.status = 'A'

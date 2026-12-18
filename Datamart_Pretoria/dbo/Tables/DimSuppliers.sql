@@ -1,12 +1,13 @@
 CREATE TABLE [dbo].[DimSuppliers] (
-    [IdSupplier]    SMALLINT      IDENTITY (0, 1) NOT NULL,
-    [SupplierCode]  VARCHAR (50)  NULL,
-    [SupplierName]  VARCHAR (200) NULL,
-    [SupplierLogin] VARCHAR (50)  NULL,
-    [CreateDate]    DATETIME      NULL,
-    [UpdateDate]    DATETIME      NULL,
-    [Segment]       CHAR (1)      NULL,
-    [IsActive]      CHAR (1)      NULL
+    [IdSupplier]        SMALLINT      IDENTITY (0, 1) NOT NULL,
+    [SupplierCode]      VARCHAR (50)  NULL,
+    [SupplierName]      VARCHAR (200) NULL,
+    [SupplierNameShort] VARCHAR (100) NULL,
+    [SupplierLogin]     VARCHAR (50)  NULL,
+    [CreateDate]        DATETIME      NULL,
+    [UpdateDate]        DATETIME      NULL,
+    [Segment]           CHAR (1)      NULL,
+    [IsActive]          CHAR (1)      NULL
 );
 GO
 
@@ -26,20 +27,16 @@ ALTER TABLE [dbo].[DimSuppliers]
     ADD CONSTRAINT [PK_DimSuppliers] PRIMARY KEY CLUSTERED ([IdSupplier] ASC);
 GO
 
-
-CREATE   TRIGGER [dbo].[trg_DimSuppliers_updateDate]
+CREATE TRIGGER [dbo].[trg_DimSuppliers_log]
 ON [dbo].[DimSuppliers]
 AFTER UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
-    IF UPDATE(UpdateDate) RETURN;   -- evita que el trigger se dispare a sí mismo
 
-    DECLARE @chg TABLE (IdSupplier int PRIMARY KEY);   -- filas que realmente cambiaron
-
-    -------- LOG: antes/después de las filas que realmente cambiaron --------
+    -- Guarda el antes y el despues de las filas que realmente cambiaron. CreateDate y UpdateDate
+    -- son fechas de Goal y no cuentan como cambio: si solo cambian ellas, no se registra nada.
     INSERT INTO dbo.DimXProcessLOG (RunId, TableName, RecordId, OldData, NewData, Changes)
-    OUTPUT CONVERT(int, inserted.RecordId) INTO @chg (IdSupplier)
     SELECT CONVERT(uniqueidentifier, SESSION_CONTEXT(N'RunId')),   -- NULL si no viene del SP
            'DimSuppliers', x.Id, x.OldData, x.NewData, c.Changes
     FROM (
@@ -52,15 +49,9 @@ BEGIN
         SELECT STRING_AGG(CONCAT(a.[key], ': ', ISNULL(a.[value], 'NULL'), ' -> ', ISNULL(n.[value], 'NULL')), ' | ')
         FROM OPENJSON(x.OldData) a
         INNER JOIN OPENJSON(x.NewData) n ON n.[key] = a.[key]
-        WHERE NOT EXISTS (SELECT a.[value] INTERSECT SELECT n.[value])
+        WHERE a.[key] NOT IN ('CreateDate', 'UpdateDate')
+          AND NOT EXISTS (SELECT a.[value] INTERSECT SELECT n.[value])
     ) c (Changes)
-    WHERE x.OldData <> x.NewData;
-    --------------------------------------------------------------------------
-
-    UPDATE t
-    SET t.UpdateDate = SYSDATETIME()
-    FROM dbo.DimSuppliers AS t
-    INNER JOIN @chg AS c ON t.IdSupplier = c.IdSupplier;   -- solo lo que cambió
+    WHERE c.Changes IS NOT NULL;
 END;
 GO
-

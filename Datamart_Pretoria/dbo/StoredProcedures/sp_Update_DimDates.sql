@@ -1,4 +1,12 @@
 
+/*==================================================================================================
+  dbo.sp_Update_DimDates
+  Llena DimDates (hasta hoy) y DimCalendar (hasta fin del proximo año, para marcar feriados con
+  anticipacion). Igual al de Roma, salvo que aqui hay un feriado por sede.
+  Manual : DimCalendar.FlHolidayChiclayo, FlHolidayJaen, FlHolidayPiura (1 = no habil).
+  Regla  : DimDates lleva un solo calculo general: un dia es feriado solo si lo es en las tres
+           sedes. El feriado de una sola sede se consulta en DimCalendar.
+==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimDates]
     @Forzar bit = 0          -- 1 = ejecuta a cualquier hora (el job sigue usando 0)
 AS
@@ -11,7 +19,7 @@ BEGIN
     DECLARE @fi     date = '01/01/2020',
             @fi2    date = '01/01/2020',
             @ff     date = CAST(GETDATE() AS date),
-            @fe     date = EOMONTH(GETDATE(), 0);
+            @fe     date = DATEFROMPARTS(YEAR(GETDATE()) + 1, 12, 31);
 
     IF DATEPART(HOUR, GETDATE()) < 6 OR @Forzar = 1
     BEGIN
@@ -49,16 +57,16 @@ BEGIN
         END
 
         ------------------------------------------------------------------
-        -- 2. DimCalendar hasta fin de mes.
-        --    CAMBIO: el domingo se marca solo al insertar la fecha.
+        -- 2. DimCalendar hasta fin del proximo año.
+        --    CAMBIO: el domingo se marca solo al insertar la fecha, en las tres sedes.
         --    Se quitó el UPDATE de domingos sobre toda la tabla, para que
         --    lo que edites a mano en DimCalendar no se sobrescriba.
         ------------------------------------------------------------------
         WHILE @fi2 <= @fe
         BEGIN
-            INSERT INTO dbo.DimCalendar (Date, FlHoliday)
-            SELECT @fi2,
-                   CASE WHEN DATEPART(WEEKDAY, @fi2) = 7 THEN 1 ELSE 0 END   -- DATEFIRST 1: domingo = 7
+            INSERT INTO dbo.DimCalendar (Date, FlHolidayChiclayo, FlHolidayJaen, FlHolidayPiura)
+            SELECT @fi2, v.Sunday, v.Sunday, v.Sunday
+            FROM (VALUES (CASE WHEN DATEPART(WEEKDAY, @fi2) = 7 THEN 1 ELSE 0 END)) v (Sunday)   -- DATEFIRST 1: domingo = 7
             WHERE NOT EXISTS (SELECT 1 FROM dbo.DimCalendar x WHERE x.Date = @fi2);
 
             SET @fi2 = DATEADD(DAY, 1, @fi2);
@@ -71,7 +79,7 @@ BEGIN
         --    y DaysLeftToEnd salen de DimCalendar en un solo UPDATE.
         --    Reemplaza los antiguos pasos 3, 4 y 5.
         --
-        --    Holiday         = FlHoliday
+        --    Holiday         = FlHoliday (1 solo si es feriado en las tres sedes)
         --    WorkingDayNum   = días hábiles del mes transcurridos hasta la fecha (inclusive);
         --                      un día no hábil toma el número del último día hábil
         --    NoWorkingDayNum = correlativo del día no hábil en el mes; 0 si es hábil
@@ -81,7 +89,9 @@ BEGIN
         ;WITH c0 AS (
             -- una fila por fecha; si hubiera duplicados, manda el 1
             SELECT Date,
-                   FlHoliday = MAX(CAST(FlHoliday AS int))
+                   FlHoliday = CASE WHEN MAX(FlHolidayChiclayo) = 1
+                                     AND MAX(FlHolidayJaen) = 1
+                                     AND MAX(FlHolidayPiura) = 1 THEN 1 ELSE 0 END
             FROM   dbo.DimCalendar
             GROUP BY Date
         ),

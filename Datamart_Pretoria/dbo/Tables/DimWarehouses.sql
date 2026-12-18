@@ -3,17 +3,14 @@ CREATE TABLE [dbo].[DimWarehouses] (
     [WarehouseCode]      VARCHAR (50)  NULL,
     [WarehouseName]      VARCHAR (100) NULL,
     [WarehouseNameShort] VARCHAR (100) NULL,
-    [Active]             CHAR (1)      NULL,
-    [IdTerritory]        SMALLINT      NOT NULL
+    [CreateDate]         DATETIME      NULL,
+    [UpdateDate]         DATETIME      NULL,
+    [Active]             CHAR (1)      NULL
 );
 GO
 
 ALTER TABLE [dbo].[DimWarehouses]
-    ADD CONSTRAINT [DF_DimWarehouses_IdTerritory] DEFAULT ((0)) FOR [IdTerritory];
-GO
-
-ALTER TABLE [dbo].[DimWarehouses]
-    ADD CONSTRAINT [FK_DimWarehouses_DimTerritories] FOREIGN KEY ([IdTerritory]) REFERENCES [dbo].[DimTerritories] ([IdTerritory]);
+    ADD CONSTRAINT [DF_DimWarehouses_CreateDate] DEFAULT (getdate()) FOR [CreateDate];
 GO
 
 ALTER TABLE [dbo].[DimWarehouses]
