@@ -1,0 +1,117 @@
+/*==================================================================================================
+  dbo.sp_Update_DimBranches
+  Origen  : DW_PRT.goal.branches (sedes), solo company_id = 19 y status = 'A'
+  Requiere: DimUbigeos (sin dato -> Id 0)
+  Fila 0  : 'SIN SEDE'
+  Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
+==================================================================================================*/
+CREATE PROCEDURE [dbo].[sp_Update_DimBranches]
+AS
+BEGIN
+
+    SET NOCOUNT, XACT_ABORT ON;
+
+    DECLARE @CompanyId bigint = 19;   -- empresa de Goal que carga este datamart
+
+    BEGIN TRY
+
+        ----------------------------------------------------------------------------------------
+        -- PASO 1: materializar el origen una sola vez, con la collation de esta base.
+        --         La PK falla de forma ruidosa si Goal trae un codigo repetido.
+        ----------------------------------------------------------------------------------------
+        DROP TABLE IF EXISTS #GoalBranches;
+        CREATE TABLE #GoalBranches (
+            BranchCode varchar(20)  COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
+            BranchName varchar(100) COLLATE DATABASE_DEFAULT NULL,
+            IdUbigeo   smallint     NOT NULL,
+            CreateDate datetime     NULL,
+            UpdateDate datetime     NULL,
+            IsActive   char(1)      COLLATE DATABASE_DEFAULT NOT NULL
+        );
+
+        INSERT INTO #GoalBranches (
+            BranchCode, BranchName, IdUbigeo, CreateDate, UpdateDate, IsActive)
+        SELECT
+            TRIM(b.code),
+            LEFT(TRIM(b.name), 100),
+            ISNULL(du.IdUbigeo, 0),
+            b.created_at,
+            b.updated_at,
+            'A'
+        FROM DW_PRT.goal.branches b
+        LEFT JOIN DW_PRT.goal.ubigeos u
+            ON u.id = b.ubigeo_id AND u.status = 'A'
+        LEFT JOIN dbo.DimUbigeos du
+            ON du.UbigeoCode = TRIM(u.code) COLLATE DATABASE_DEFAULT
+        WHERE b.company_id = @CompanyId
+          AND b.status = 'A'
+          AND NULLIF(TRIM(b.code), '') IS NOT NULL;
+
+        BEGIN TRANSACTION;
+
+        ----------------------------------------------------------------------------------------
+        -- PASO 2: fila 0 = sin dato
+        ----------------------------------------------------------------------------------------
+        IF NOT EXISTS (SELECT 1 FROM dbo.DimBranches WHERE IdBranch = 0)
+        BEGIN
+            SET IDENTITY_INSERT dbo.DimBranches ON;
+            INSERT INTO dbo.DimBranches (
+                IdBranch, BranchCode, BranchName, IdUbigeo, IsActive)
+            VALUES (
+                0, '-', 'SIN SEDE', 0, 'A');
+            SET IDENTITY_INSERT dbo.DimBranches OFF;
+        END
+
+        ----------------------------------------------------------------------------------------
+        -- PASO 3: insertar las filas nuevas
+        ----------------------------------------------------------------------------------------
+        INSERT INTO dbo.DimBranches (
+            BranchCode, BranchName, IdUbigeo, CreateDate, UpdateDate, IsActive)
+        SELECT
+            s.BranchCode, s.BranchName, s.IdUbigeo, s.CreateDate, s.UpdateDate, s.IsActive
+        FROM #GoalBranches s
+        WHERE NOT EXISTS (
+            SELECT 1 FROM dbo.DimBranches d
+            WHERE d.BranchCode = s.BranchCode
+        );
+
+        ----------------------------------------------------------------------------------------
+        -- PASO 4: actualizar solo las filas que cambiaron (INTERSECT trata NULL = NULL)
+        ----------------------------------------------------------------------------------------
+        UPDATE d
+            SET d.BranchName = s.BranchName,
+                d.IdUbigeo   = s.IdUbigeo,
+                d.CreateDate = s.CreateDate,
+                d.UpdateDate = s.UpdateDate,
+                d.IsActive   = s.IsActive
+        FROM dbo.DimBranches d
+        INNER JOIN #GoalBranches s ON s.BranchCode = d.BranchCode
+        WHERE NOT EXISTS (
+            SELECT d.BranchName, d.IdUbigeo, d.CreateDate, d.UpdateDate, d.IsActive
+            INTERSECT
+            SELECT s.BranchName, s.IdUbigeo, s.CreateDate, s.UpdateDate, s.IsActive
+        );
+
+        ----------------------------------------------------------------------------------------
+        -- PASO 5: 'I' para lo que ya no viene activo de Goal (nunca se borra)
+        ----------------------------------------------------------------------------------------
+        UPDATE d
+            SET d.IsActive = 'I'
+        FROM dbo.DimBranches d
+        WHERE d.IdBranch <> 0
+          AND (d.IsActive IS NULL OR d.IsActive <> 'I')
+          AND NOT EXISTS (SELECT 1 FROM #GoalBranches s WHERE s.BranchCode = d.BranchCode);
+
+        COMMIT TRANSACTION;
+
+    END TRY
+    BEGIN CATCH
+
+        IF XACT_STATE() <> 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+
+    END CATCH;
+END
+GO

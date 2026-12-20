@@ -67,7 +67,17 @@ BEGIN
         ( 4, 'sp_Update_DimBrands',           0),
         ( 5, 'sp_Update_DimProducts',         0),  -- requiere DimSuppliers + DimClassifications + DimBrands
         ( 6, 'sp_Update_DimWarehouses',       0),
-        ( 7, 'sp_Update_DimVisitDay',         0);
+        ( 7, 'sp_Update_DimVisitDay',         0),
+        ( 8, 'sp_Update_DimUbigeos',          0),
+        ( 9, 'sp_Update_DimBranches',         0),  -- requiere DimUbigeos
+        (10, 'sp_Update_DimChannels',         0),
+        (11, 'sp_Update_DimTeamGroups',       0),
+        (12, 'sp_Update_DimTeams',            0),  -- requiere DimTeamGroups + DimBranches
+        (13, 'sp_Update_DimSellers',          0),
+        (14, 'sp_Update_DimPortfolios',       0),  -- requiere DimTeams + DimChannels + DimSellers
+        (15, 'sp_Update_DimHistoryPortfolios',0),  -- requiere DimPortfolios + DimTeams
+        (16, 'sp_Update_DimBusinessType',     0),
+        (17, 'sp_Update_DimCustomers',        0);  -- requiere DimBusinessType
 
     SELECT @Total = COUNT(*) FROM @Plan;
 

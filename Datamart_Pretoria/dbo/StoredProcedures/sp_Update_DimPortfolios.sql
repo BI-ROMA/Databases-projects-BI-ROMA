@@ -1,0 +1,138 @@
+/*==================================================================================================
+  dbo.sp_Update_DimPortfolios
+  Origen  : DW_PRT.goal.portfolios, solo company_id = 19 y status = 'A'
+  Requiere: DimTeams, DimChannels y DimSellers ya cargadas (sin dato o inactivo -> Id 0)
+  Fila 0  : 'SIN CARTERA'
+  Vendedor: IdSeller = vendedor asignado hoy. Goal solo guarda la asignacion actual; la de cada mes
+            queda en DimHistoryPortfolios y cada cambio en DimXProcessLOG.
+  Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
+==================================================================================================*/
+CREATE PROCEDURE [dbo].[sp_Update_DimPortfolios]
+AS
+BEGIN
+
+    SET NOCOUNT, XACT_ABORT ON;
+
+    DECLARE @CompanyId bigint = 19;   -- empresa de Goal que carga este datamart
+
+    -- Identificador de la corrida: el trigger lo lee y lo graba en DimXProcessLOG
+    DECLARE @RunId uniqueidentifier = NEWID();
+    EXEC sys.sp_set_session_context N'RunId', @RunId;
+
+    BEGIN TRY
+
+        ----------------------------------------------------------------------------------------
+        -- PASO 1: materializar el origen una sola vez, con la collation de esta base.
+        --         La PK falla de forma ruidosa si Goal trae un codigo repetido.
+        ----------------------------------------------------------------------------------------
+        DROP TABLE IF EXISTS #GoalPortfolios;
+        CREATE TABLE #GoalPortfolios (
+            PortfolioCode varchar(20) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
+            IdTeam        smallint    NOT NULL,
+            IdChannel     smallint    NOT NULL,
+            IdSeller      smallint    NOT NULL,
+            CreateDate    datetime    NULL,
+            UpdateDate    datetime    NULL,
+            IsActive      char(1)     COLLATE DATABASE_DEFAULT NOT NULL
+        );
+
+        INSERT INTO #GoalPortfolios (
+            PortfolioCode, IdTeam, IdChannel, IdSeller, CreateDate, UpdateDate, IsActive)
+        SELECT
+            TRIM(p.code),
+            ISNULL(dt.IdTeam, 0),
+            ISNULL(dc.IdChannel, 0),
+            ISNULL(ds.IdSeller, 0),
+            p.created_at,
+            p.updated_at,
+            'A'
+        FROM DW_PRT.goal.portfolios p
+        LEFT JOIN DW_PRT.goal.sales_team_groups g
+            ON g.id = p.sales_team_group_id AND g.company_id = @CompanyId AND g.status = 'A'
+        LEFT JOIN dbo.DimTeams dt
+            ON dt.TeamCode = TRIM(g.code) COLLATE DATABASE_DEFAULT
+        LEFT JOIN DW_PRT.goal.customer_channels c
+            ON c.id = p.customer_channel_id AND c.status = 'A'
+        LEFT JOIN dbo.DimChannels dc
+            ON dc.ChannelCode = TRIM(c.code) COLLATE DATABASE_DEFAULT
+        LEFT JOIN DW_PRT.goal.sellers s
+            ON s.id = p.seller_id AND s.company_id = @CompanyId AND s.status = 'A'
+        LEFT JOIN dbo.DimSellers ds
+            ON ds.SellerCode = s.id
+        WHERE p.company_id = @CompanyId
+          AND p.status = 'A'
+          AND NULLIF(TRIM(p.code), '') IS NOT NULL;
+
+        BEGIN TRANSACTION;
+
+        ----------------------------------------------------------------------------------------
+        -- PASO 2: fila 0 = sin dato
+        ----------------------------------------------------------------------------------------
+        IF NOT EXISTS (SELECT 1 FROM dbo.DimPortfolios WHERE IdPortfolio = 0)
+        BEGIN
+            SET IDENTITY_INSERT dbo.DimPortfolios ON;
+            INSERT INTO dbo.DimPortfolios (
+                IdPortfolio, PortfolioCode, IdTeam, IdChannel, IdSeller, IsActive)
+            VALUES (
+                0, 'SIN CARTERA', 0, 0, 0, 'A');
+            SET IDENTITY_INSERT dbo.DimPortfolios OFF;
+        END
+
+        ----------------------------------------------------------------------------------------
+        -- PASO 3: insertar las carteras nuevas
+        ----------------------------------------------------------------------------------------
+        INSERT INTO dbo.DimPortfolios (
+            PortfolioCode, IdTeam, IdChannel, IdSeller, CreateDate, UpdateDate, IsActive)
+        SELECT
+            s.PortfolioCode, s.IdTeam, s.IdChannel, s.IdSeller, s.CreateDate, s.UpdateDate, s.IsActive
+        FROM #GoalPortfolios s
+        WHERE NOT EXISTS (
+            SELECT 1 FROM dbo.DimPortfolios d
+            WHERE d.PortfolioCode = s.PortfolioCode
+        );
+
+        ----------------------------------------------------------------------------------------
+        -- PASO 4: actualizar solo las filas que cambiaron (INTERSECT trata NULL = NULL)
+        ----------------------------------------------------------------------------------------
+        UPDATE d
+            SET d.IdTeam     = s.IdTeam,
+                d.IdChannel  = s.IdChannel,
+                d.IdSeller   = s.IdSeller,
+                d.CreateDate = s.CreateDate,
+                d.UpdateDate = s.UpdateDate,
+                d.IsActive   = s.IsActive
+        FROM dbo.DimPortfolios d
+        INNER JOIN #GoalPortfolios s ON s.PortfolioCode = d.PortfolioCode
+        WHERE NOT EXISTS (
+            SELECT d.IdTeam, d.IdChannel, d.IdSeller, d.CreateDate, d.UpdateDate, d.IsActive
+            INTERSECT
+            SELECT s.IdTeam, s.IdChannel, s.IdSeller, s.CreateDate, s.UpdateDate, s.IsActive
+        );
+
+        ----------------------------------------------------------------------------------------
+        -- PASO 5: 'I' para lo que ya no viene activo de Goal (nunca se borra)
+        ----------------------------------------------------------------------------------------
+        UPDATE d
+            SET d.IsActive = 'I'
+        FROM dbo.DimPortfolios d
+        WHERE d.IdPortfolio <> 0
+          AND (d.IsActive IS NULL OR d.IsActive <> 'I')
+          AND NOT EXISTS (SELECT 1 FROM #GoalPortfolios s WHERE s.PortfolioCode = d.PortfolioCode);
+
+        COMMIT TRANSACTION;
+
+        EXEC sys.sp_set_session_context N'RunId', NULL;   -- limpia el RunId de la sesion
+
+    END TRY
+    BEGIN CATCH
+
+        IF XACT_STATE() <> 0
+            ROLLBACK TRANSACTION;
+
+        EXEC sys.sp_set_session_context N'RunId', NULL;   -- limpia el RunId de la sesion
+
+        THROW;
+
+    END CATCH;
+END
+GO

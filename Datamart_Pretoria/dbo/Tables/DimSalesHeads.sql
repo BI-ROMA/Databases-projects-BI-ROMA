@@ -1,0 +1,67 @@
+CREATE TABLE [dbo].[DimSalesHeads] (
+    [IdSalesHead]        SMALLINT      IDENTITY (0, 1) NOT NULL,
+    [SalesHeadCode]      VARCHAR (20)  NOT NULL,
+    [SalesHeadName]      VARCHAR (120) NULL,
+    [SalesHeadNameShort] VARCHAR (50)  NULL,
+    [SalesHeadLogin]     VARCHAR (100) NULL,
+    [IdIDType]           SMALLINT      NOT NULL,
+    [IDNumber]           VARCHAR (50)  NULL,
+    [Phone]              VARCHAR (50)  NULL,
+    [Email]              VARCHAR (150) NULL,
+    [CreateDate]         DATETIME      NULL,
+    [IsActive]           CHAR (1)      NULL
+);
+GO
+
+CREATE UNIQUE NONCLUSTERED INDEX [PK_DimSalesHeads_SalesHeadCode]
+    ON [dbo].[DimSalesHeads]([SalesHeadCode] ASC);
+GO
+
+ALTER TABLE [dbo].[DimSalesHeads]
+    ADD CONSTRAINT [FK_DimSalesHeads_DimIDTypes] FOREIGN KEY ([IdIDType]) REFERENCES [dbo].[DimIDTypes] ([IdIDType]);
+GO
+
+ALTER TABLE [dbo].[DimSalesHeads]
+    ADD CONSTRAINT [DF_DimSalesHeads_IdIDType] DEFAULT ((0)) FOR [IdIDType];
+GO
+
+ALTER TABLE [dbo].[DimSalesHeads]
+    ADD CONSTRAINT [DF_DimSalesHeads_CreateDate] DEFAULT (getdate()) FOR [CreateDate];
+GO
+
+ALTER TABLE [dbo].[DimSalesHeads]
+    ADD CONSTRAINT [DF_DimSalesHeads_IsActive] DEFAULT ('A') FOR [IsActive];
+GO
+
+ALTER TABLE [dbo].[DimSalesHeads]
+    ADD CONSTRAINT [PK_DimSalesHeads] PRIMARY KEY CLUSTERED ([IdSalesHead] ASC);
+GO
+
+CREATE TRIGGER [dbo].[trg_DimSalesHeads_log]
+ON [dbo].[DimSalesHeads]
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- Guarda el antes y el despues de las filas que realmente cambiaron. CreateDate y UpdateDate
+    -- son fechas de carga y no cuentan como cambio: si solo cambian ellas, no se registra nada.
+    INSERT INTO dbo.DimXProcessLOG (RunId, TableName, RecordId, OldData, NewData, Changes)
+    SELECT CONVERT(uniqueidentifier, SESSION_CONTEXT(N'RunId')),   -- NULL si no viene del SP
+           'DimSalesHeads', x.Id, x.OldData, x.NewData, c.Changes
+    FROM (
+        SELECT CONVERT(nvarchar(100), i.IdSalesHead) AS Id,
+               (SELECT * FROM deleted  d WHERE d.IdSalesHead = i.IdSalesHead FOR JSON PATH, WITHOUT_ARRAY_WRAPPER, INCLUDE_NULL_VALUES) AS OldData,
+               (SELECT * FROM inserted n WHERE n.IdSalesHead = i.IdSalesHead FOR JSON PATH, WITHOUT_ARRAY_WRAPPER, INCLUDE_NULL_VALUES) AS NewData
+        FROM inserted i
+    ) x
+    CROSS APPLY (   -- solo los campos que cambiaron: "Campo: antes -> despues | ..."
+        SELECT STRING_AGG(CONCAT(a.[key], ': ', ISNULL(a.[value], 'NULL'), ' -> ', ISNULL(n.[value], 'NULL')), ' | ')
+        FROM OPENJSON(x.OldData) a
+        INNER JOIN OPENJSON(x.NewData) n ON n.[key] = a.[key]
+        WHERE a.[key] NOT IN ('CreateDate', 'UpdateDate')
+          AND NOT EXISTS (SELECT a.[value] INTERSECT SELECT n.[value])
+    ) c (Changes)
+    WHERE c.Changes IS NOT NULL;
+END;
+GO

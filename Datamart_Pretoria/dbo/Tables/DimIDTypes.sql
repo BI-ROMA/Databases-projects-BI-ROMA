@@ -1,0 +1,10 @@
+CREATE TABLE [dbo].[DimIDTypes] (
+    [IdIDType]   SMALLINT      IDENTITY (0, 1) NOT NULL,
+    [IDTypeCode] VARCHAR (5)   NULL,
+    [IDTypeName] VARCHAR (100) NULL
+);
+GO
+
+ALTER TABLE [dbo].[DimIDTypes]
+    ADD CONSTRAINT [PK_DimIDTypes] PRIMARY KEY CLUSTERED ([IdIDType] ASC);
+GO
