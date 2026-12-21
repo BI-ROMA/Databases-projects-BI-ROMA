@@ -1,0 +1,83 @@
+# DATABASE PROJECTS
+
+Proyectos de base de datos del area de BI: SQL Server 2022, proyectos SDK (Microsoft.Build.Sql),
+publicados en el servidor **RBI**. Se trabaja en espanol con el usuario.
+
+| Carpeta | Base en RBI | Que es |
+|---|---|---|
+| `DW_SR3` | DW_SR3 | Copia de SAP (esquema `sap`) y tablas intermedias (`dw`) |
+| `Datamart_Roma` | Datamart_Roma | Datamart de Roma; lee DW_SR3 |
+| `DW_PRT` | DW_PRT | Copia de Goal que carga Airbyte (esquema `goal`) y tablas intermedias (`dw`: Orders, Sales, Stock) |
+| `Datamart_Pretoria` | Datamart_Pretoria | Datamart de Pretoria; lee DW_PRT (referencia de proyecto) |
+| `tools` | - | Scripts de PowerShell para compilar, comparar y desplegar (ver abajo) |
+
+Pretoria copia la arquitectura y los nombres de Roma. Antes de crear algo en Pretoria, mirar como
+lo resuelve Roma y hacerlo igual, salvo que el usuario decida otra cosa.
+En RBI tambien estan Datamart_Valeca y DW_VAL, que no son de este repositorio: no tocarlos.
+
+## Como se trabaja un cambio
+
+1. Cambiar los archivos del proyecto. El proyecto es la fuente de verdad: lo que se publica sale de ahi.
+2. Compilar: `.\tools\Build-Project.ps1` (por defecto Datamart_Pretoria, que compila tambien DW_PRT).
+   Compila en una copia en `%TEMP%`, no dentro de OneDrive. Hoy Pretoria da 0 errores y 28 advertencias ya conocidas.
+3. **Publicar o cambiar algo en RBI (objetos, datos, jobs) solo con la aprobacion explicita del usuario**
+   para ese cambio. Es lo unico que necesita permiso; las consultas de solo lectura no.
+4. Desplegar con un script de PowerShell que use `tools\RbiTools.psm1`:
+   - Primero **ensayo**: todo dentro de una transaccion, con consultas de control, y ROLLBACK.
+   - Despues **real**: lo mismo con COMMIT.
+   - Los SP, triggers, funciones y vistas se aplican desde el archivo del proyecto con `Invoke-SqlFile`
+     (los pasa a CREATE OR ALTER). Los cambios de tabla y los datos de una sola vez se escriben en el script.
+   - Antes de cambiar nada, `Wait-JobWindow` espera a que no corra ningun job y a estar fuera de sus horarios.
+   - La identidad no vuelve con ROLLBACK: si el ensayo inserta filas, el real reajusta con `DBCC CHECKIDENT`.
+5. Comprobar con `.\tools\Compare-Project.ps1` que el proyecto y RBI quedaron iguales (sale 0 si todo esta igual).
+6. Git: Claude hace add, commit y push a `main` sin preguntar. Solo los archivos del cambio; nunca `bin/` ni `obj/`.
+
+Acceso a RBI: autenticacion de Windows. No hay sqlcmd ni sqlpackage; todo va por System.Data.SqlClient
+desde Windows PowerShell 5.1, partiendo los archivos por las lineas `GO`.
+
+## Convenciones
+
+- Nombres de objetos (tablas, columnas, SP, indices) en ingles y simples. Comentarios y textos de las
+  filas vacias (`'SIN ...'`) en espanol.
+- Archivos .sql en ASCII (sin tildes ni enies) y con fin de linea CRLF.
+- Todo SP lleva un comentario de cabecera que dice que hace, de donde lee y las reglas que aplica.
+- Carpetas que no se compilan (`Jobs`, `Security`): en el .sqlproj con `<Build Remove>` y `<None Include>`.
+- Dimensiones:
+  - La fila 0 es "sin dato" (`'SIN ...'`). Lo que no cruza va a 0.
+  - Lo que deja de venir activo queda con `IsActive = 'I'`; nunca se borra.
+  - Solo se actualiza la fila que cambio (comparacion con INTERSECT).
+  - Los campos que se corrigen a mano (p. ej. `SupplierNameShort`) el SP solo los llena si estan en NULL.
+  - Cada tabla tiene un trigger `trg_<Tabla>_log` que deja el antes y el despues en `DimXProcessLOG`.
+    Los SP ponen su `RunId` con `sp_set_session_context N'RunId'`; un cambio sin RunId es una correccion a mano.
+- Hechos: cada carga reemplaza el periodo entero (`@Period` = 'YYYYMM'); los jobs cargan el mes anterior y el actual.
+  Si la tabla `dw` no tiene datos del periodo, el SP avisa con RAISERROR de nivel 10 y no borra nada.
+- Lecturas de Goal (esquema `goal`): `company_id = 19` (`DECLARE @CompanyId bigint = 19`), `status = 'A'`
+  y `deleted_at IS NULL` en las tablas que tienen esas columnas.
+- `CreateDate` y `UpdateDate` son DATETIME y, si el dato viene de Goal, salen de `created_at` y `updated_at`.
+
+## Jobs de SQL Agent de Pretoria
+
+Los scripts estan en `Datamart_Pretoria/Jobs/` (no se compilan). Volver a crear un job borra su historial.
+
+| Job | Horario | Que hace |
+|---|---|---|
+| `DW_PRT Tables Daily` | cada 30 min, 06:10 a 21:40 | `dw.sp_Update_Stock`; `dw.sp_Update_Orders` mes anterior y actual |
+| `PRETORIA Fact Orders & Stock` | cada 30 min, 06:15 a 21:45 | `sp_Update_AllDimensions`; `sp_Update_Fact_Orders`; `sp_Update_Fact_Stock` |
+| `DW_PRT Tables Monthly` | 23:30 y 04:30 | `dw.sp_Update_Sales` mes anterior y actual |
+| `PRETORIA Fact Sales` | 23:45 y 04:45 | `sp_Update_AllDimensions`; `sp_Update_Fact_Sales` |
+
+Airbyte trae pedidos cada 30 minutos y ventas a las 22:00 y 03:00, hora de Peru. No hay avisos por correo
+cuando un job falla (RBI no tiene Database Mail).
+Roma tiene sus propios jobs (`DW_SR3 Tables Daily/Monthly`, `ROMA Fact ...`): para desplegar en Roma,
+revisar sus horarios y pasarlos a `Wait-JobWindow -Jobs ... -AvoidMinutes ...`.
+
+## tools
+
+- `Build-Project.ps1 [-Projects ...]`: compila en una copia fuera de OneDrive.
+- `Compare-Project.ps1 [-Projects ...] [-Server RBI]`: compara proyecto contra servidor; solo lee.
+  Compara columnas de tablas y el texto de SP, triggers, funciones y vistas; no compara indices ni restricciones.
+- `RbiTools.psm1`: `Connect-Rbi`, `Invoke-Sql`, `Get-SqlValue`, `Get-SqlTable`, `Show-Query`, `Invoke-SqlFile`,
+  `Undo-OpenTransaction`, `Get-PretoriaJobs`, `Get-RunningJobCount`, `Wait-JobWindow`, `Start-JobAndWait`.
+  El ejemplo de uso esta al inicio del archivo.
+
+Los scripts de un despliegue puntual van al scratchpad, no al repositorio; solo lo reutilizable vive en `tools`.

@@ -1,0 +1,10 @@
+# Salida de compilacion de los proyectos SQL (dotnet build)
+bin/
+obj/
+
+# Archivos de usuario de Visual Studio / VS Code
+*.user
+.vs/
+
+# Ajustes locales de Claude Code (personales, no se comparten)
+.claude/settings.local.json
