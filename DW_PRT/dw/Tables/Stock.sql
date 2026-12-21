@@ -11,6 +11,8 @@ CREATE TABLE [dw].[Stock] (
     [UnitMinStock]     NUMERIC (18, 4) NULL,
     [UnitMaxCommitted] NUMERIC (18, 4) NULL,
     [UnitMinCommitted] NUMERIC (18, 4) NULL,
+    [UnitMaxAvailable] NUMERIC (18, 4) NULL,
+    [UnitMinAvailable] NUMERIC (18, 4) NULL,
     [CreateDate]       DATETIME        NULL,
     [UpdateDate]       DATETIME        NULL
 );

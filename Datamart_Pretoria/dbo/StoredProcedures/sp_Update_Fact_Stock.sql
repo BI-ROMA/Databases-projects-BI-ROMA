@@ -7,6 +7,8 @@
             si no cruza o viene vacia, 0 'SIN UNIDAD' (la fila se carga igual).
   Piezas  : UnitMinStock con 2 decimales, cortado hacia abajo (Goal trae fracciones de pieza; en
             Roma es entero). Valorizado y peso salen de ese mismo valor.
+  Disponib: UnitMinAvailable (stock_available de Goal = fisico - comprometido) con 2 decimales,
+            cortado hacia abajo, como UnitMinStock. UnitMaxAvailable pasa tal cual de dw.Stock.
   Uso     : EXEC dbo.sp_Update_Fact_Stock;                       -- hoy
             EXEC dbo.sp_Update_Fact_Stock @DateKey = 20261218;   -- otro dia
             Reprocesar un dia pasado usa las dimensiones de HOY: lo que se desactivo despues
@@ -40,8 +42,8 @@ BEGIN
         INSERT INTO dbo.Fact_Stock (
             DateKey, Period, IdWarehouse, IdProduct, IdClassification, IdSupplier,
             IdUnit, Pieces,
-            UnitMaxCost, UnitMaxStock, UnitMaxValuedStock, UnitMaxCommitted,
-            UnitMinCost, UnitMinStock, UnitMinValuedStock, UnitMinCommitted,
+            UnitMaxCost, UnitMaxStock, UnitMaxValuedStock, UnitMaxCommitted, UnitMaxAvailable,
+            UnitMinCost, UnitMinStock, UnitMinValuedStock, UnitMinCommitted, UnitMinAvailable,
             Weight, CreateDate, UpdateDate)
         SELECT
             @DateKey,
@@ -56,10 +58,12 @@ BEGIN
             a.UnitMaxStock,
             CONVERT(decimal(18, 4), ISNULL(a.UnitMaxCost, 0) * a.UnitMaxStock),
             a.UnitMaxCommitted,
+            a.UnitMaxAvailable,
             ISNULL(a.UnitMinCost, 0),
             s.UnitMinStock,
             CONVERT(decimal(18, 4), ISNULL(a.UnitMinCost, 0) * s.UnitMinStock),
             a.UnitMinCommitted,
+            s.UnitMinAvailable,
             s.UnitMinStock * c.Weight,
             a.CreateDate,
             a.UpdateDate
@@ -70,7 +74,8 @@ BEGIN
             ON c.ProductCode = a.ProductCode COLLATE DATABASE_DEFAULT AND c.IsActive = 'A'
         LEFT JOIN dbo.DimUnits u
             ON u.UnitCode = a.Unit COLLATE DATABASE_DEFAULT
-        CROSS APPLY (VALUES (CONVERT(decimal(18, 2), FLOOR(a.UnitMinStock * 100) / 100))) s (UnitMinStock)
+        CROSS APPLY (VALUES (CONVERT(decimal(18, 2), FLOOR(a.UnitMinStock * 100) / 100),
+                             CONVERT(decimal(18, 2), FLOOR(a.UnitMinAvailable * 100) / 100))) s (UnitMinStock, UnitMinAvailable)
         WHERE a.DateKey = CONVERT(char(8), @DateKey);
 
         COMMIT TRANSACTION;

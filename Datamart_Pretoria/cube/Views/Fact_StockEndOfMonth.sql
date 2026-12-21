@@ -21,10 +21,12 @@ SELECT
     f.UnitMaxStock,
     f.UnitMaxValuedStock,
     f.UnitMaxCommitted,
+    f.UnitMaxAvailable,
     f.UnitMinCost,
     f.UnitMinStock,
     f.UnitMinValuedStock,
     f.UnitMinCommitted,
+    f.UnitMinAvailable,
     f.[Weight]
 FROM dbo.Fact_Stock f
 WHERE f.DateKey IN (SELECT MAX(x.DateKey) FROM dbo.Fact_Stock x GROUP BY x.DateKey / 100)

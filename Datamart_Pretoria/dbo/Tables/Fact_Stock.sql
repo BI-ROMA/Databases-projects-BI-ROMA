@@ -11,10 +11,12 @@ CREATE TABLE [dbo].[Fact_Stock] (
     [UnitMaxStock]       DECIMAL (18, 4) NULL,
     [UnitMaxValuedStock] DECIMAL (18, 4) NULL,
     [UnitMaxCommitted]   DECIMAL (18, 4) NULL,
+    [UnitMaxAvailable]   DECIMAL (18, 4) NULL,
     [UnitMinCost]        DECIMAL (18, 4) NULL,
     [UnitMinStock]       DECIMAL (18, 2) NULL,
     [UnitMinValuedStock] DECIMAL (18, 4) NULL,
     [UnitMinCommitted]   DECIMAL (18, 4) NULL,
+    [UnitMinAvailable]   DECIMAL (18, 2) NULL,
     [Weight]             DECIMAL (18, 4) NULL,
     [CreateDate]         DATETIME        NULL,
     [UpdateDate]         DATETIME        NULL

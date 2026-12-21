@@ -5,6 +5,7 @@
   Destino: dw.Stock, una foto por dia (si se repite el dia, se reemplaza)
   Mapeo  : UnitMinStock     = stock_on_hand   (fisico)
            UnitMinCommitted = stock_reserved  (comprometido)
+           UnitMinAvailable = stock_available (disponible = fisico - comprometido)
            UnitMinCost      = products.cost
            Unit y Pieces    = medida y factor de ALMACEN (warehousing_measure / warehousing_factor)
            CreateDate, UpdateDate = created_at, updated_at de product_warehouses
@@ -34,7 +35,8 @@ BEGIN
         INSERT INTO dw.Stock (
             DateKey, WarehouseCode, SupplierCode, ProductCode, Unit, Pieces,
             UnitMaxCost, UnitMinCost, UnitMaxStock, UnitMinStock,
-            UnitMaxCommitted, UnitMinCommitted, CreateDate, UpdateDate)
+            UnitMaxCommitted, UnitMinCommitted, UnitMaxAvailable, UnitMinAvailable,
+            CreateDate, UpdateDate)
         SELECT
             @DateKey,
             TRIM(w.code),
@@ -48,6 +50,8 @@ BEGIN
             ISNULL(pw.stock_on_hand, 0),
             ISNULL(pw.stock_reserved, 0) / NULLIF(p.warehousing_factor, 0),
             ISNULL(pw.stock_reserved, 0),
+            ISNULL(pw.stock_available, 0) / NULLIF(p.warehousing_factor, 0),
+            ISNULL(pw.stock_available, 0),
             pw.created_at,
             pw.updated_at
         FROM goal.product_warehouses pw
