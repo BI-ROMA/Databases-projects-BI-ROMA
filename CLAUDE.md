@@ -11,9 +11,12 @@ publicados en el servidor **RBI**. Se trabaja en espanol con el usuario.
 | `Datamart_Pretoria` | Datamart_Pretoria | Datamart de Pretoria; lee DW_PRT (referencia de proyecto) |
 | `tools` | - | Scripts de PowerShell para compilar, comparar y desplegar (ver abajo) |
 
+**Alcance de Claude: solo `DW_PRT`, `Datamart_Pretoria` y `tools`.** `DW_SR3` y `Datamart_Roma` se leen
+como referencia, pero no se cambian: ni sus archivos, ni sus bases, objetos o jobs en RBI (regla del usuario).
+Tampoco se tocan Datamart_Valeca ni DW_VAL, que estan en RBI y no son de este repositorio.
+
 Pretoria copia la arquitectura y los nombres de Roma. Antes de crear algo en Pretoria, mirar como
 lo resuelve Roma y hacerlo igual, salvo que el usuario decida otra cosa.
-En RBI tambien estan Datamart_Valeca y DW_VAL, que no son de este repositorio: no tocarlos.
 
 ## Como se trabaja un cambio
 
@@ -68,8 +71,7 @@ Los scripts estan en `Datamart_Pretoria/Jobs/` (no se compilan). Volver a crear 
 
 Airbyte trae pedidos cada 30 minutos y ventas a las 22:00 y 03:00, hora de Peru. No hay avisos por correo
 cuando un job falla (RBI no tiene Database Mail).
-Roma tiene sus propios jobs (`DW_SR3 Tables Daily/Monthly`, `ROMA Fact ...`): para desplegar en Roma,
-revisar sus horarios y pasarlos a `Wait-JobWindow -Jobs ... -AvoidMinutes ...`.
+Los jobs de Roma (`DW_SR3 Tables ...`, `ROMA Fact ...`) y de Valeca no se tocan.
 
 ## tools
 

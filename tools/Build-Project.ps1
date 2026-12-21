@@ -3,7 +3,7 @@ Compila los proyectos en una copia fuera de OneDrive, para no llenar la carpeta
 sincronizada con bin y obj. La copia se rehace cada vez (robocopy /MIR sin bin, obj ni .git).
 
   .\tools\Build-Project.ps1                          # Datamart_Pretoria (compila tambien DW_PRT)
-  .\tools\Build-Project.ps1 -Projects DW_SR3, Datamart_Roma
+  .\tools\Build-Project.ps1 -Projects DW_PRT
 
 Muestra los errores y el resumen de dotnet build. Sale con el codigo de dotnet
 (0 si compilo). Las advertencias que ya existian no son errores.
