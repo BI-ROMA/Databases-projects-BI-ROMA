@@ -22,6 +22,9 @@
     <!-- El login es del servidor y ya lo declara DW_PRT; repetirlo aqui da error SQL71508 -->
     <Build Remove="Security\DSROMASAC_r_mejia.sql" />
     <None Include="Security\DSROMASAC_r_mejia.sql" />
+    <!-- Scripts de los jobs de SQL Server Agent (msdb): se versionan aqui pero no se compilan -->
+    <Build Remove="Jobs\**" />
+    <None Include="Jobs\**" />
   </ItemGroup>
   <Target Name="BeforeBuild">
     <Delete Files="$(BaseIntermediateOutputPath)\project.assets.json" />
