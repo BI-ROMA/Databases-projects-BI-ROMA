@@ -11,9 +11,9 @@ CREATE TABLE [dbo].[DimClassifications] (
     [Name_Family]         VARCHAR (100) NULL,
     [Code_Content]        VARCHAR (50)  NULL,
     [Name_Content]        VARCHAR (100) NULL,
+    [IsActive]            CHAR (1)      NULL,
     [CreateDate]          DATETIME      NULL,
-    [UpdateDate]          DATETIME      NULL,
-    [IsActive]            CHAR (1)      NULL
+    [UpdateDate]          DATETIME      NULL
 );
 GO
 

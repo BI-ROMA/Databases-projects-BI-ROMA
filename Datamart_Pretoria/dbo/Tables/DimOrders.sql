@@ -7,9 +7,9 @@ CREATE TABLE [dbo].[DimOrders] (
     [OrderSource]  VARCHAR (20) NULL,
     [OrderDate]    DATE         NULL,
     [DeliveryDate] DATE         NULL,
+    [IsActive]     CHAR (1)     NULL,
     [CreateDate]   DATETIME     NULL,
-    [UpdateDate]   DATETIME     NULL,
-    [IsActive]     CHAR (1)     NULL
+    [UpdateDate]   DATETIME     NULL
 );
 GO
 

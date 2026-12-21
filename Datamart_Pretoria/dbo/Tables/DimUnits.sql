@@ -2,9 +2,9 @@ CREATE TABLE [dbo].[DimUnits] (
     [IdUnit]     SMALLINT     IDENTITY (0, 1) NOT NULL,
     [UnitCode]   VARCHAR (10) NOT NULL,
     [UnitName]   VARCHAR (50) NULL,
+    [IsActive]   CHAR (1)     NULL,
     [CreateDate] DATETIME     NULL,
-    [UpdateDate] DATETIME     NULL,
-    [IsActive]   CHAR (1)     NULL
+    [UpdateDate] DATETIME     NULL
 );
 GO
 

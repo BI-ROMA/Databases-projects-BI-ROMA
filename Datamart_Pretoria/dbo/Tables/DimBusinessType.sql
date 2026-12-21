@@ -5,9 +5,9 @@ CREATE TABLE [dbo].[DimBusinessType] (
     [SubBusinessTypeCode]  VARCHAR (20)  NOT NULL,
     [SubBusinessTypeName]  VARCHAR (100) NULL,
     [SubBusinessTypeName2] VARCHAR (50)  NULL,
+    [IsActive]             CHAR (1)      NULL,
     [CreateDate]           DATETIME      NULL,
-    [UpdateDate]           DATETIME      NULL,
-    [IsActive]             CHAR (1)      NULL
+    [UpdateDate]           DATETIME      NULL
 );
 GO
 

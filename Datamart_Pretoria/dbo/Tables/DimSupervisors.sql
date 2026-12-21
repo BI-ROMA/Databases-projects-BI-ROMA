@@ -9,8 +9,8 @@ CREATE TABLE [dbo].[DimSupervisors] (
     [Phone]               VARCHAR (50)  NULL,
     [Email]               VARCHAR (150) NULL,
     [IdSalesHead]         SMALLINT      NOT NULL,
-    [CreateDate]          DATETIME      NULL,
     [IsActive]            CHAR (1)      NULL,
+    [CreateDate]          DATETIME      NULL,
     [UpdateDate]          DATETIME      NULL
 );
 GO

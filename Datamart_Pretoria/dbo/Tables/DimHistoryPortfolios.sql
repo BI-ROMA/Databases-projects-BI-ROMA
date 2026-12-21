@@ -6,9 +6,9 @@ CREATE TABLE [dbo].[DimHistoryPortfolios] (
     [IdChannel]    SMALLINT NOT NULL,
     [IdSupervisor] SMALLINT NOT NULL,
     [IdSalesHead]  SMALLINT NOT NULL,
+    [IsActive]     CHAR (1) NULL,
     [CreateDate]   DATETIME NULL,
-    [UpdateDate]   DATETIME NULL,
-    [IsActive]     CHAR (1) NULL
+    [UpdateDate]   DATETIME NULL
 );
 GO
 

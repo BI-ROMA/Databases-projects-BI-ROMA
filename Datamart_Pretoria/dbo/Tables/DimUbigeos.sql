@@ -8,9 +8,9 @@ CREATE TABLE [dbo].[DimUbigeos] (
     [ProvinceName]    VARCHAR (100) NOT NULL,
     [DistrictCode]    CHAR (2)      NOT NULL,
     [DistrictName]    VARCHAR (100) NOT NULL,
+    [IsActive]        CHAR (1)      NULL,
     [CreateDate]      DATETIME      NULL,
-    [UpdateDate]      DATETIME      NULL,
-    [IsActive]        CHAR (1)      NULL
+    [UpdateDate]      DATETIME      NULL
 );
 GO
 

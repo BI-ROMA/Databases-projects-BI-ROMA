@@ -11,8 +11,10 @@
               (VTAOFIC), 2 = externo (VTATOPE), 0 = cliente no encontrado.
             - Almacen: el que trae la linea o la cabecera del pedido; si no, el principal de la sede de la mesa
               (DimBranches.IdWarehouse).
+            - Unidad: IdUnit = unidad de la linea (unit_of_measure) cruzada por codigo con DimUnits;
+              si no cruza, 0 'SIN UNIDAD'.
             - Todo cruce que no encuentra su fila va a 0: no se pierde ninguna linea.
-            - Bonificacion: peso y UME en 0, como Roma. IsPromotion = promocion o bonificacion.
+            - Bonificacion: peso en 0, como Roma. IsPromotion = promocion o bonificacion.
             - No se copia la "correccion de margen negativo" de Roma.
   Uso     : EXEC dbo.sp_Update_Fact_Orders;                      -- mes actual
             EXEC dbo.sp_Update_Fact_Orders @Period = '202612';
@@ -85,7 +87,7 @@ BEGIN
             a.IsBonus,
             CASE WHEN a.IsBonus = 1 OR pm.IdPromotion IS NOT NULL THEN 1 ELSE 0 END AS IsPromotion,
             a.Item,
-            a.Unit,
+            ISNULL(un.IdUnit, 0)                                             AS IdUnit,
             CONVERT(int, a.Pieces)                                           AS Pieces,
             a.UnitQuantity,
             a.Quantity,
@@ -103,7 +105,6 @@ BEGIN
             a.TotalCostWithoutIGV,
             a.TotalCostWithIGV,
             CASE WHEN a.IsBonus = 1 THEN 0 ELSE a.Quantity * pr.Weight END   AS Weight,
-            CASE WHEN a.IsBonus = 1 THEN 0 ELSE a.Quantity * pr.UME END      AS UME,
             a.CreateDate,
             a.UpdateDate
         INTO #Fact
@@ -130,6 +131,8 @@ BEGIN
             ON w.WarehouseCode = a.WarehouseCode COLLATE DATABASE_DEFAULT
         LEFT JOIN dbo.DimPromotions pm
             ON pm.PromotionCode = a.PromotionCode COLLATE DATABASE_DEFAULT
+        LEFT JOIN dbo.DimUnits un
+            ON un.UnitCode = a.Unit COLLATE DATABASE_DEFAULT
         WHERE a.Period = @Period;
 
         ----------------------------------------------------------------------------------------
@@ -142,19 +145,19 @@ BEGIN
         INSERT INTO dbo.Fact_Orders (
             DateKey, Period, IdPortfolio, IdTeam, IdTeamGroup, IdChannel, IdSupplier, IdClassification,
             IdProduct, IdPromotion, IdCustomer, IdBusinessType, IdSeller, IdSupervisor, IdSalesHead,
-            IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, Unit, Pieces, UnitQuantity,
+            IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, UnitQuantity,
             Quantity, IGVPercent, DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
             DiscountPercentF, DiscountFWithoutIGV, DiscountFWithIGV, PriceBeforeDiscount,
             TotalSaleWithoutIGV, TotalSaleWithIGV, Cost, TotalCostWithoutIGV, TotalCostWithIGV,
-            Weight, UME, CreateDate, UpdateDate)
+            Weight, CreateDate, UpdateDate)
         SELECT
             DateKey, Period, IdPortfolio, IdTeam, IdTeamGroup, IdChannel, IdSupplier, IdClassification,
             IdProduct, IdPromotion, IdCustomer, IdBusinessType, IdSeller, IdSupervisor, IdSalesHead,
-            IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, Unit, Pieces, UnitQuantity,
+            IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, UnitQuantity,
             Quantity, IGVPercent, DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
             DiscountPercentF, DiscountFWithoutIGV, DiscountFWithIGV, PriceBeforeDiscount,
             TotalSaleWithoutIGV, TotalSaleWithIGV, Cost, TotalCostWithoutIGV, TotalCostWithIGV,
-            Weight, UME, CreateDate, UpdateDate
+            Weight, CreateDate, UpdateDate
         FROM #Fact;
 
         COMMIT TRANSACTION;

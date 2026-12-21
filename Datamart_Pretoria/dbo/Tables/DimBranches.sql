@@ -3,10 +3,10 @@ CREATE TABLE [dbo].[DimBranches] (
     [BranchCode] VARCHAR (20)  NOT NULL,
     [BranchName] VARCHAR (100) NULL,
     [IdUbigeo]   SMALLINT      NOT NULL,
-    [CreateDate] DATETIME      NULL,
-    [UpdateDate] DATETIME      NULL,
     [IsActive]   CHAR (1)      NULL,
-    [IdWarehouse] SMALLINT     NULL
+    [IdWarehouse] SMALLINT     NULL,
+    [CreateDate] DATETIME      NULL,
+    [UpdateDate] DATETIME      NULL
 );
 GO
 

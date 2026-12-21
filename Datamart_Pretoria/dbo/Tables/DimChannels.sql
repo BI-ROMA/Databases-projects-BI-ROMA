@@ -2,9 +2,9 @@ CREATE TABLE [dbo].[DimChannels] (
     [IdChannel]   SMALLINT      IDENTITY (0, 1) NOT NULL,
     [ChannelCode] VARCHAR (20)  NOT NULL,
     [ChannelName] VARCHAR (100) NULL,
+    [IsActive]    CHAR (1)      NULL,
     [CreateDate]  DATETIME      NULL,
-    [UpdateDate]  DATETIME      NULL,
-    [IsActive]    CHAR (1)      NULL
+    [UpdateDate]  DATETIME      NULL
 );
 GO
 

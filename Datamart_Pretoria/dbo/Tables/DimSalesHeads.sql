@@ -8,8 +8,8 @@ CREATE TABLE [dbo].[DimSalesHeads] (
     [IDNumber]           VARCHAR (50)  NULL,
     [Phone]              VARCHAR (50)  NULL,
     [Email]              VARCHAR (150) NULL,
-    [CreateDate]         DATETIME      NULL,
     [IsActive]           CHAR (1)      NULL,
+    [CreateDate]         DATETIME      NULL,
     [UpdateDate]         DATETIME      NULL
 );
 GO

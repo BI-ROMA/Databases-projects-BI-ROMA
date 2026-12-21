@@ -34,6 +34,9 @@ lo resuelve Roma y hacerlo igual, salvo que el usuario decida otra cosa.
      (los pasa a CREATE OR ALTER). Los cambios de tabla y los datos de una sola vez se escriben en el script.
    - Antes de cambiar nada, `Wait-JobWindow` espera a que no corra ningun job y a estar fuera de sus horarios.
    - La identidad no vuelve con ROLLBACK: si el ensayo inserta filas, el real reajusta con `DBCC CHECKIDENT`.
+   - Cambiar el orden de las columnas obliga a rehacer la tabla, como SSDT: copia a una #temporal, DROP,
+     `Invoke-SqlFile -NotMatch 'FOREIGN\s+KEY'`, INSERT con `IDENTITY_INSERT`, y las FKs al final con
+     `-Match 'FOREIGN\s+KEY'`. Las FKs que apuntan a la tabla se borran antes y se vuelven a crear.
 5. Comprobar con `.\tools\Compare-Project.ps1` que el proyecto y RBI quedaron iguales (sale 0 si todo esta igual).
 6. Git: Claude hace add, commit y push a `main` sin preguntar. Solo los archivos del cambio; nunca `bin/` ni `obj/`.
 
@@ -59,6 +62,9 @@ desde Windows PowerShell 5.1, partiendo los archivos por las lineas `GO`.
 - Lecturas de Goal (esquema `goal`): `company_id = 19` (`DECLARE @CompanyId bigint = 19`), `status = 'A'`
   y `deleted_at IS NULL` en las tablas que tienen esas columnas.
 - `CreateDate` y `UpdateDate` son DATETIME y, si el dato viene de Goal, salen de `created_at` y `updated_at`.
+  Van siempre al final de la tabla, en ese orden (en Pretoria; Roma no se cambia).
+- Las unidades de medida se guardan como Id de `DimUnits` (`IdUnit`, `IdUnitMax`, `IdUnitMin`), cruzadas por
+  codigo; lo que no cruza va a 0 'SIN UNIDAD'.
 
 ## Jobs de SQL Agent de Pretoria
 
@@ -79,7 +85,7 @@ Los jobs de Roma (`DW_SR3 Tables ...`, `ROMA Fact ...`) y de Valeca no se tocan.
 
 - `Build-Project.ps1 [-Projects ...]`: compila en una copia fuera de OneDrive.
 - `Compare-Project.ps1 [-Projects ...] [-Server RBI]`: compara proyecto contra servidor; solo lee.
-  Compara columnas de tablas y el texto de SP, triggers, funciones y vistas; no compara indices ni restricciones.
+  Compara columnas de tablas (y su orden) y el texto de SP, triggers, funciones y vistas; no compara indices ni restricciones.
 - `RbiTools.psm1`: `Connect-Rbi`, `Invoke-Sql`, `Get-SqlValue`, `Get-SqlTable`, `Show-Query`, `Invoke-SqlFile`,
   `Undo-OpenTransaction`, `Get-PretoriaJobs`, `Get-RunningJobCount`, `Wait-JobWindow`, `Start-JobAndWait`.
   El ejemplo de uso esta al inicio del archivo.

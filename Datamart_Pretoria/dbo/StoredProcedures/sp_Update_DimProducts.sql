@@ -1,16 +1,17 @@
 /*==================================================================================================
   dbo.sp_Update_DimProducts
   Origen  : DW_PRT.goal.products, solo company_id = 19 y status = 'A'
-  Requiere: DimSuppliers, DimClassifications y DimBrands ya cargadas (sin dato o inactivo -> Id 0)
-  Empaque : UnitMax y Pieces = medida y factor de VENTA (sell_product_measure / sell_product_factor).
+  Requiere: DimSuppliers, DimClassifications, DimBrands y DimUnits ya cargadas (sin dato o inactivo -> Id 0)
+  Empaque : IdUnitMax y Pieces = medida y factor de VENTA (sell_product_measure / sell_product_factor).
+            La medida se cruza por codigo con DimUnits; vacia o sin cruce -> 0 'SIN UNIDAD'.
             Factor 0, vacio o fuera de rango (INT) en Goal -> NULL.
+            IdUnitMin = PZA (pieza), fija para todos los productos.
   IsActive: 'A' si viene con status = 'A'; 'I' cuando deja de venir activo.
   Promotion: 'Y' = bonificacion o promocion. Regla provisional: por palabras en el nombre, por el
             4to caracter del codigo o por la linea/categoria. Solo se llena si esta en NULL, asi que
             respeta lo corregido a mano. Para recalcular un producto, ponerla en NULL.
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
   Sin origen en Goal (quedan NULL): RetailPrice, WholeMarginPercent, RetailMarginPercent.
-  Manual  : UME (default 0; este SP no la toca)
   Fila 0  : 'SIN PRODUCTO' (la identidad empieza en 1; la fila 0 se crea con IDENTITY_INSERT para que
             los hechos de ventas tengan donde poner un producto que no cruza)
 ==================================================================================================*/
@@ -21,6 +22,9 @@ BEGIN
     SET NOCOUNT, XACT_ABORT ON;
 
     DECLARE @CompanyId bigint = 19;   -- empresa de Goal que carga este datamart
+
+    -- Unidad minima: la pieza (0 'SIN UNIDAD' si DimUnits no tiene PZA)
+    DECLARE @IdUnitPza smallint = ISNULL((SELECT IdUnit FROM dbo.DimUnits WHERE UnitCode = 'PZA'), 0);
 
     -- Identificador de la corrida: el trigger lo lee y lo graba en DimXProcessLOG
     DECLARE @RunId uniqueidentifier = NEWID();
@@ -42,9 +46,9 @@ BEGIN
             CreateDate       datetime       NULL,
             UpdateDate       datetime       NULL,
             Promotion        char(1)        COLLATE DATABASE_DEFAULT NOT NULL,
-            UnitMax          char(3)        COLLATE DATABASE_DEFAULT NULL,
+            IdUnitMax        smallint       NOT NULL,
             Pieces           int            NULL,
-            UnitMin          char(3)        COLLATE DATABASE_DEFAULT NOT NULL,
+            IdUnitMin        smallint       NOT NULL,
             AvgCost          decimal(18, 4) NULL,
             WholePrice       decimal(18, 4) NULL,
             Weight           decimal(18, 6) NOT NULL,
@@ -54,7 +58,7 @@ BEGIN
 
         INSERT INTO #GoalProducts (
             ProductCode, ProductName, IdClassification, IdSupplier, IdBrand, CreateDate, UpdateDate, Promotion,
-            UnitMax, Pieces, UnitMin, AvgCost, WholePrice, Weight, ProductCodeX, IsActive)
+            IdUnitMax, Pieces, IdUnitMin, AvgCost, WholePrice, Weight, ProductCodeX, IsActive)
         SELECT
             TRIM(p.code),
             LEFT(TRIM(p.name), 250),
@@ -69,9 +73,9 @@ BEGIN
                    OR dc.Name_Line     LIKE '%MERCHANDISING%' OR dc.Name_Line     LIKE '%OTRO%'
                    OR dc.Name_Category LIKE '%MERCHANDISING%' OR dc.Name_Category LIKE '%OTRO%'
                  THEN 'Y' ELSE 'N' END,
-            NULLIF(LEFT(TRIM(p.sell_product_measure), 3), ''),
+            ISNULL(du.IdUnit, 0),
             NULLIF(TRY_CONVERT(int, p.sell_product_factor), 0),
-            'PZA',
+            @IdUnitPza,
             p.cost,                  -- por pieza; por confirmar en Goal: promedio o ultimo
             p.price,                 -- por confirmar en Goal: que equivale a la lista mayorista
             ISNULL(p.weight, 0),     -- por confirmar en Goal: kg por unidad
@@ -90,6 +94,8 @@ BEGIN
             ON b.id = p.brand_id AND b.company_id = @CompanyId AND b.status = 'A'
         LEFT JOIN dbo.DimBrands db
             ON db.BrandCode = TRIM(b.code) COLLATE DATABASE_DEFAULT
+        LEFT JOIN dbo.DimUnits du
+            ON du.UnitCode = TRIM(p.sell_product_measure) COLLATE DATABASE_DEFAULT
         WHERE p.company_id = @CompanyId
           AND p.status = 'A'
           AND NULLIF(TRIM(p.code), '') IS NOT NULL;
@@ -104,9 +110,9 @@ BEGIN
             SET IDENTITY_INSERT dbo.DimProducts ON;
             INSERT INTO dbo.DimProducts (
                 IdProduct, ProductCode, ProductName, IdClassification, IdSupplier, IdBrand, Promotion,
-                UnitMin, Weight, UME, IsActive)
+                IdUnitMax, IdUnitMin, Weight, IsActive)
             VALUES (
-                0, '-', 'SIN PRODUCTO', 0, 0, 0, 'N', 'PZA', 0, 0, 'A');
+                0, '-', 'SIN PRODUCTO', 0, 0, 0, 'N', 0, @IdUnitPza, 0, 'A');
             SET IDENTITY_INSERT dbo.DimProducts OFF;
         END
 
@@ -115,10 +121,10 @@ BEGIN
         ----------------------------------------------------------------------------------------
         INSERT INTO dbo.DimProducts (
             ProductCode, ProductName, IdClassification, IdSupplier, IdBrand, CreateDate, UpdateDate, Promotion,
-            UnitMax, Pieces, UnitMin, AvgCost, WholePrice, Weight, ProductCodeX, IsActive)
+            IdUnitMax, Pieces, IdUnitMin, AvgCost, WholePrice, Weight, ProductCodeX, IsActive)
         SELECT
             s.ProductCode, s.ProductName, s.IdClassification, s.IdSupplier, s.IdBrand, s.CreateDate, s.UpdateDate, s.Promotion,
-            s.UnitMax, s.Pieces, s.UnitMin, s.AvgCost, s.WholePrice, s.Weight, s.ProductCodeX, s.IsActive
+            s.IdUnitMax, s.Pieces, s.IdUnitMin, s.AvgCost, s.WholePrice, s.Weight, s.ProductCodeX, s.IsActive
         FROM #GoalProducts s
         WHERE NOT EXISTS (
             SELECT 1 FROM dbo.DimProducts d
@@ -137,9 +143,9 @@ BEGIN
                 d.CreateDate       = s.CreateDate,
                 d.UpdateDate       = s.UpdateDate,
                 d.Promotion        = ISNULL(d.Promotion, s.Promotion),
-                d.UnitMax          = s.UnitMax,
+                d.IdUnitMax        = s.IdUnitMax,
                 d.Pieces           = s.Pieces,
-                d.UnitMin          = s.UnitMin,
+                d.IdUnitMin        = s.IdUnitMin,
                 d.AvgCost          = s.AvgCost,
                 d.WholePrice       = s.WholePrice,
                 d.Weight           = s.Weight,
@@ -149,10 +155,10 @@ BEGIN
         INNER JOIN #GoalProducts s ON s.ProductCode = d.ProductCode
         WHERE NOT EXISTS (
             SELECT d.ProductName, d.IdClassification, d.IdSupplier, d.IdBrand, d.CreateDate, d.UpdateDate, d.Promotion,
-                   d.UnitMax, d.Pieces, d.UnitMin, d.AvgCost, d.WholePrice, d.Weight, d.ProductCodeX, d.IsActive
+                   d.IdUnitMax, d.Pieces, d.IdUnitMin, d.AvgCost, d.WholePrice, d.Weight, d.ProductCodeX, d.IsActive
             INTERSECT
             SELECT s.ProductName, s.IdClassification, s.IdSupplier, s.IdBrand, s.CreateDate, s.UpdateDate, ISNULL(d.Promotion, s.Promotion),
-                   s.UnitMax, s.Pieces, s.UnitMin, s.AvgCost, s.WholePrice, s.Weight, s.ProductCodeX, s.IsActive
+                   s.IdUnitMax, s.Pieces, s.IdUnitMin, s.AvgCost, s.WholePrice, s.Weight, s.ProductCodeX, s.IsActive
         );
 
         ----------------------------------------------------------------------------------------

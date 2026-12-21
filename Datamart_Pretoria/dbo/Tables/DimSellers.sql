@@ -7,9 +7,9 @@ CREATE TABLE [dbo].[DimSellers] (
     [Email]           VARCHAR (150) NULL,
     [IdIDType]        SMALLINT      NOT NULL,
     [IDNumber]        VARCHAR (50)  NULL,
+    [IsActive]        CHAR (1)      NULL,
     [CreateDate]      DATETIME      NULL,
-    [UpdateDate]      DATETIME      NULL,
-    [IsActive]        CHAR (1)      NULL
+    [UpdateDate]      DATETIME      NULL
 );
 GO
 

@@ -2,9 +2,9 @@ CREATE TABLE [dbo].[DimBrands] (
     [IdBrand]    SMALLINT      IDENTITY (0, 1) NOT NULL,
     [BrandCode]  VARCHAR (50)  NULL,
     [BrandName]  VARCHAR (100) NULL,
+    [IsActive]   CHAR (1)      NULL,
     [CreateDate] DATETIME      NULL,
-    [UpdateDate] DATETIME      NULL,
-    [IsActive]   CHAR (1)      NULL
+    [UpdateDate] DATETIME      NULL
 );
 GO
 

@@ -5,9 +5,9 @@ CREATE TABLE [dbo].[DimTeams] (
     [IdTeamGroup]  SMALLINT      NOT NULL,
     [IdBranch]     SMALLINT      NOT NULL,
     [IdSupervisor] SMALLINT      NOT NULL,
+    [IsActive]     CHAR (1)      NULL,
     [CreateDate]   DATETIME      NULL,
-    [UpdateDate]   DATETIME      NULL,
-    [IsActive]     CHAR (1)      NULL
+    [UpdateDate]   DATETIME      NULL
 );
 GO
 

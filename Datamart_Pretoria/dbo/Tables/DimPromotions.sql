@@ -4,9 +4,9 @@ CREATE TABLE [dbo].[DimPromotions] (
     [PromotionName]   VARCHAR (150)   NULL,
     [PromotionType]   VARCHAR (20)    NULL,
     [DiscountPercent] DECIMAL (18, 2) NULL,
+    [IsActive]        CHAR (1)        NULL,
     [CreateDate]      DATETIME        NULL,
-    [UpdateDate]      DATETIME        NULL,
-    [IsActive]        CHAR (1)        NULL
+    [UpdateDate]      DATETIME        NULL
 );
 GO
 

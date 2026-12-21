@@ -20,7 +20,7 @@ CREATE TABLE [dbo].[Fact_Sales] (
     [IsBonus]             SMALLINT        NOT NULL,
     [IsPromotion]         SMALLINT        NOT NULL,
     [Item]                SMALLINT        NOT NULL,
-    [Unit]                NVARCHAR (20)   NULL,
+    [IdUnit]              SMALLINT        NOT NULL,
     [Pieces]              INT             NOT NULL,
     [UnitQuantity]        NUMERIC (18, 4) NOT NULL,
     [Quantity]            NUMERIC (18, 4) NOT NULL,
@@ -38,7 +38,6 @@ CREATE TABLE [dbo].[Fact_Sales] (
     [TotalCostWithoutIGV] NUMERIC (19, 6) NULL,
     [TotalCostWithIGV]    NUMERIC (19, 6) NULL,
     [Weight]              DECIMAL (19, 6) NULL,
-    [UME]                 DECIMAL (19, 6) NULL,
     [CreateDate]          DATETIME        NULL,
     [UpdateDate]          DATETIME        NULL
 );
@@ -110,6 +109,10 @@ GO
 
 ALTER TABLE [dbo].[Fact_Sales]
     ADD CONSTRAINT [FK_Fact_Sales_DimWarehouses] FOREIGN KEY ([IdWarehouse]) REFERENCES [dbo].[DimWarehouses] ([IdWarehouse]);
+GO
+
+ALTER TABLE [dbo].[Fact_Sales]
+    ADD CONSTRAINT [FK_Fact_Sales_DimUnits] FOREIGN KEY ([IdUnit]) REFERENCES [dbo].[DimUnits] ([IdUnit]);
 GO
 
 ALTER TABLE [dbo].[Fact_Sales]

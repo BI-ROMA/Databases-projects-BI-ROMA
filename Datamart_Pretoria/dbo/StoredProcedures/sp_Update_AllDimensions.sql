@@ -18,7 +18,7 @@
       anterior. Cada paso es su propia unidad de trabajo.
 
    2. @ContinueOnError = 0 POR DEFECTO.
-      Con dependencias encadenadas (Suppliers + Classifications + Brands -> Products),
+      Con dependencias encadenadas (Suppliers + Classifications + Brands + Units -> Products),
       seguir despues de un fallo produce dimensiones a medio cargar que el
       cubo levanta como si fueran validas. Mejor parar y avisar.
 
@@ -65,21 +65,21 @@ BEGIN
         ( 2, 'sp_Update_DimSuppliers',        0),
         ( 3, 'sp_Update_DimClassifications',  0),
         ( 4, 'sp_Update_DimBrands',           0),
-        ( 5, 'sp_Update_DimProducts',         0),  -- requiere DimSuppliers + DimClassifications + DimBrands
-        ( 6, 'sp_Update_DimWarehouses',       0),
-        ( 7, 'sp_Update_DimVisitDay',         0),
-        ( 8, 'sp_Update_DimUbigeos',          0),
-        ( 9, 'sp_Update_DimBranches',         0),  -- requiere DimUbigeos
-        (10, 'sp_Update_DimChannels',         0),
-        (11, 'sp_Update_DimTeamGroups',       0),
-        (12, 'sp_Update_DimTeams',            0),  -- requiere DimTeamGroups + DimBranches
-        (13, 'sp_Update_DimSellers',          0),
-        (14, 'sp_Update_DimPortfolios',       0),  -- requiere DimTeams + DimChannels + DimSellers
-        (15, 'sp_Update_DimHistoryPortfolios',0),  -- requiere DimPortfolios + DimTeams
-        (16, 'sp_Update_DimBusinessType',     0),
-        (17, 'sp_Update_DimCustomers',        0),  -- requiere DimBusinessType
-        (18, 'sp_Update_DimPromotions',       0),  -- DimOrders y DimDocuments se cargan con su hecho, por periodo
-        (19, 'sp_Update_DimUnits',            0);  -- lo usa Fact_Stock
+        ( 5, 'sp_Update_DimUnits',            0),  -- lo usan DimProducts y los hechos
+        ( 6, 'sp_Update_DimProducts',         0),  -- requiere DimSuppliers + DimClassifications + DimBrands + DimUnits
+        ( 7, 'sp_Update_DimWarehouses',       0),
+        ( 8, 'sp_Update_DimVisitDay',         0),
+        ( 9, 'sp_Update_DimUbigeos',          0),
+        (10, 'sp_Update_DimBranches',         0),  -- requiere DimUbigeos
+        (11, 'sp_Update_DimChannels',         0),
+        (12, 'sp_Update_DimTeamGroups',       0),
+        (13, 'sp_Update_DimTeams',            0),  -- requiere DimTeamGroups + DimBranches
+        (14, 'sp_Update_DimSellers',          0),
+        (15, 'sp_Update_DimPortfolios',       0),  -- requiere DimTeams + DimChannels + DimSellers
+        (16, 'sp_Update_DimHistoryPortfolios',0),  -- requiere DimPortfolios + DimTeams
+        (17, 'sp_Update_DimBusinessType',     0),
+        (18, 'sp_Update_DimCustomers',        0),  -- requiere DimBusinessType
+        (19, 'sp_Update_DimPromotions',       0);  -- DimOrders y DimDocuments se cargan con su hecho, por periodo
 
     SELECT @Total = COUNT(*) FROM @Plan;
 

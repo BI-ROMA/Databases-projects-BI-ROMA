@@ -9,8 +9,8 @@ distintos, sin publicar o solo en el servidor. Solo lee; no cambia nada.
 Que compara:
   - Procedimientos, triggers, funciones y vistas: el texto del archivo contra OBJECT_DEFINITION,
     sin contar espacios al inicio y fin de linea ni la diferencia entre CREATE y CREATE OR ALTER.
-  - Tablas: columnas, tipo, largo, precision, nulos e identidad. No compara restricciones,
-    indices ni valores por defecto.
+  - Tablas: columnas, orden de columnas, tipo, largo, precision, nulos e identidad. No compara
+    restricciones, indices ni valores por defecto.
   - Objetos de usuario que estan en el servidor y no en el proyecto (SOLO EN RBI).
 Se saltan las carpetas bin, obj, Jobs y Security (no se publican con el proyecto).
 
@@ -62,11 +62,13 @@ foreach ($item in $Projects) {
                     if ($t.Rows.Count -eq 0) { $results.Add([pscustomobject]@{ Base = $db; Objeto = $obj; Tipo = 'TABLE'; Estado = 'NO EXISTE EN RBI'; Detalle = $rel }); continue }
                     $diffs = @()
                     $fileCols = @{}
+                    $fileOrder = @()
                     foreach ($line in ($body -split "`r?`n")) {
                         $cm = [regex]::Match($line, '^\s*\[(?<n>[^\]]+)\]\s+\[?(?<t>[A-Za-z0-9]+)\]?\s*(?:\((?<a>[^)]*)\))?(?<r>.*)$')
                         if (-not $cm.Success) { continue }
                         $n = $cm.Groups['n'].Value; $ty = $cm.Groups['t'].Value.ToLower(); $a = $cm.Groups['a'].Value -replace '\s', ''; $r = $cm.Groups['r'].Value
                         $fileCols[$n.ToLower()] = $true
+                        $fileOrder += $n.ToLower()
                         if ($ty -eq 'as') { continue }   # columna calculada
                         $row = $t.Select("name = '$($n.Replace("'", "''"))'")
                         if ($row.Count -eq 0) { $diffs += "falta columna $n en RBI"; continue }
@@ -86,6 +88,10 @@ foreach ($item in $Projects) {
                         if (($r -match '(?i)IDENTITY') -ne [bool]$row.is_identity) { $diffs += "$n identity distinto" }
                     }
                     foreach ($dr in $t.Rows) { if (-not $fileCols.ContainsKey($dr.name.ToLower())) { $diffs += "columna $($dr.name) sobra en RBI" } }
+                    if (-not $diffs) {   # mismas columnas: falta ver que esten en el mismo orden
+                        $dbOrder = @($t.Rows | ForEach-Object { $_.name.ToLower() })
+                        if (($fileOrder -join ',') -ne ($dbOrder -join ',')) { $diffs += "orden de columnas distinto (RBI: $($dbOrder -join ', '))" }
+                    }
                     $results.Add([pscustomobject]@{ Base = $db; Objeto = $obj; Tipo = 'TABLE'; Estado = $(if ($diffs) { 'DISTINTO' } else { 'igual' }); Detalle = ($diffs -join '; ') })
                 }
                 else {

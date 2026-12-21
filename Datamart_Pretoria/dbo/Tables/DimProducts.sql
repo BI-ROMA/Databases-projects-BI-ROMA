@@ -5,21 +5,20 @@ CREATE TABLE [dbo].[DimProducts] (
     [IdClassification]    SMALLINT        NOT NULL,
     [IdSupplier]          SMALLINT        NOT NULL,
     [IdBrand]             SMALLINT        NULL,
-    [CreateDate]          DATETIME        NULL,
-    [UpdateDate]          DATETIME        NULL,
     [Promotion]           CHAR (1)        NULL,
-    [UnitMax]             CHAR (3)        NULL,
+    [IdUnitMax]           SMALLINT        NOT NULL,
     [Pieces]              INT             NULL,
-    [UnitMin]             CHAR (3)        NULL,
+    [IdUnitMin]           SMALLINT        NOT NULL,
     [AvgCost]             DECIMAL (18, 4) NULL,
     [WholePrice]          DECIMAL (18, 4) NULL,
     [RetailPrice]         DECIMAL (18, 4) NULL,
     [Weight]              DECIMAL (18, 6) NULL,
-    [UME]                 DECIMAL (18, 6) NOT NULL,
     [WholeMarginPercent]  DECIMAL (18, 2) NULL,
     [RetailMarginPercent] DECIMAL (18, 2) NULL,
     [ProductCodeX]        VARCHAR (250)   NULL,
-    [IsActive]            CHAR (1)        NULL
+    [IsActive]            CHAR (1)        NULL,
+    [CreateDate]          DATETIME        NULL,
+    [UpdateDate]          DATETIME        NULL
 );
 GO
 
@@ -40,15 +39,27 @@ ALTER TABLE [dbo].[DimProducts]
 GO
 
 ALTER TABLE [dbo].[DimProducts]
+    ADD CONSTRAINT [FK_DimProducts_DimUnits_Max] FOREIGN KEY ([IdUnitMax]) REFERENCES [dbo].[DimUnits] ([IdUnit]);
+GO
+
+ALTER TABLE [dbo].[DimProducts]
+    ADD CONSTRAINT [FK_DimProducts_DimUnits_Min] FOREIGN KEY ([IdUnitMin]) REFERENCES [dbo].[DimUnits] ([IdUnit]);
+GO
+
+ALTER TABLE [dbo].[DimProducts]
+    ADD CONSTRAINT [DF_DimProducts_IdUnitMax] DEFAULT ((0)) FOR [IdUnitMax];
+GO
+
+ALTER TABLE [dbo].[DimProducts]
+    ADD CONSTRAINT [DF_DimProducts_IdUnitMin] DEFAULT ((0)) FOR [IdUnitMin];
+GO
+
+ALTER TABLE [dbo].[DimProducts]
     ADD CONSTRAINT [DF_DimProducts_CreateDate] DEFAULT (getdate()) FOR [CreateDate];
 GO
 
 ALTER TABLE [dbo].[DimProducts]
     ADD CONSTRAINT [DF_DimProducts_Weight] DEFAULT ((0)) FOR [Weight];
-GO
-
-ALTER TABLE [dbo].[DimProducts]
-    ADD CONSTRAINT [DF_DimProducts_UME] DEFAULT ((0)) FOR [UME];
 GO
 
 ALTER TABLE [dbo].[DimProducts]

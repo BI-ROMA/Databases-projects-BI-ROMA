@@ -4,10 +4,10 @@ CREATE TABLE [dbo].[DimSuppliers] (
     [SupplierName]      VARCHAR (200) NULL,
     [SupplierNameShort] VARCHAR (100) NULL,
     [SupplierLogin]     VARCHAR (50)  NULL,
-    [CreateDate]        DATETIME      NULL,
-    [UpdateDate]        DATETIME      NULL,
     [Segment]           CHAR (1)      NULL,
-    [IsActive]          CHAR (1)      NULL
+    [IsActive]          CHAR (1)      NULL,
+    [CreateDate]        DATETIME      NULL,
+    [UpdateDate]        DATETIME      NULL
 );
 GO
 

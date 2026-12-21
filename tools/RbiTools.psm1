@@ -98,12 +98,24 @@ function Invoke-SqlFile {
     CREATE PROCEDURE / TRIGGER / FUNCTION / VIEW al inicio de linea pasan a CREATE OR ALTER,
     asi el objeto se reemplaza sin DROP y conserva sus permisos. Las tablas no se tocan asi:
     un cambio de tabla va con su ALTER escrito a mano en el script de despliegue.
+    -Match y -NotMatch (regex) eligen que lotes se ejecutan. Para rehacer una tabla:
+    primero el archivo sin sus FKs (-NotMatch 'FOREIGN\s+KEY') y, cuando ya existen todas
+    las tablas a las que apunta, solo las FKs (-Match 'FOREIGN\s+KEY').
     #>
-    param([Parameter(Mandatory)][string]$Path, [System.Data.SqlClient.SqlConnection]$Connection, [int]$Timeout = 900)
+    param(
+        [Parameter(Mandatory)][string]$Path,
+        [string]$Match,
+        [string]$NotMatch,
+        [System.Data.SqlClient.SqlConnection]$Connection,
+        [int]$Timeout = 900
+    )
     $txt = [IO.File]::ReadAllText($Path)
     $txt = [regex]::Replace($txt, '(?im)^CREATE\s+(PROCEDURE|TRIGGER|FUNCTION|VIEW)\b', 'CREATE OR ALTER $1')
     foreach ($b in [regex]::Split($txt, '(?im)^\s*GO\s*$')) {
-        if ($b.Trim()) { Invoke-Sql -Sql $b -Connection $Connection -Timeout $Timeout }
+        if (-not $b.Trim()) { continue }
+        if ($Match -and $b -notmatch $Match) { continue }
+        if ($NotMatch -and $b -match $NotMatch) { continue }
+        Invoke-Sql -Sql $b -Connection $Connection -Timeout $Timeout
     }
 }
 

@@ -7,9 +7,9 @@ CREATE TABLE [dbo].[DimDocuments] (
     [DocumentDate]   DATE         NULL,
     [DocumentStatus] VARCHAR (20) NULL,
     [IdOrder]        INT          NOT NULL,
+    [IsActive]       CHAR (1)     NULL,
     [CreateDate]     DATETIME     NULL,
-    [UpdateDate]     DATETIME     NULL,
-    [IsActive]       CHAR (1)     NULL
+    [UpdateDate]     DATETIME     NULL
 );
 GO
 
