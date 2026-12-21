@@ -1,10 +1,12 @@
 /*==================================================================================================
   dbo.sp_Update_Fact_Stock
   Origen  : DW_PRT.dw.Stock (foto diaria del stock)
-  Requiere: DimDates con la fecha, DimWarehouses y DimProducts ya cargadas
+  Requiere: DimDates con la fecha, DimWarehouses, DimProducts y DimUnits ya cargadas
   Reglas  : solo almacenes y productos activos (el stock de productos inactivos no se carga).
+  Unidad  : IdUnit = medida de almacen de dw.Stock (Unit) cruzada por codigo con DimUnits;
+            si no cruza o viene vacia, 0 'SIN UNIDAD' (la fila se carga igual).
   Piezas  : UnitMinStock con 2 decimales, cortado hacia abajo (Goal trae fracciones de pieza; en
-            Roma es entero). Valorizado, peso y UME salen de ese mismo valor.
+            Roma es entero). Valorizado y peso salen de ese mismo valor.
   Uso     : EXEC dbo.sp_Update_Fact_Stock;                       -- hoy
             EXEC dbo.sp_Update_Fact_Stock @DateKey = 20261218;   -- otro dia
             Reprocesar un dia pasado usa las dimensiones de HOY: lo que se desactivo despues
@@ -37,10 +39,10 @@ BEGIN
 
         INSERT INTO dbo.Fact_Stock (
             DateKey, Period, IdWarehouse, IdProduct, IdClassification, IdSupplier,
-            Unit, Pieces,
+            IdUnit, Pieces,
             UnitMaxCost, UnitMaxStock, UnitMaxValuedStock, UnitMaxCommitted,
             UnitMinCost, UnitMinStock, UnitMinValuedStock, UnitMinCommitted,
-            Weight, UME, CreateDate, UpdateDate)
+            Weight, CreateDate, UpdateDate)
         SELECT
             @DateKey,
             LEFT(CONVERT(char(8), @DateKey), 6),
@@ -48,7 +50,7 @@ BEGIN
             c.IdProduct,
             c.IdClassification,
             c.IdSupplier,
-            a.Unit,
+            ISNULL(u.IdUnit, 0),
             CONVERT(int, a.Pieces),
             ISNULL(a.UnitMaxCost, 0),
             a.UnitMaxStock,
@@ -59,7 +61,6 @@ BEGIN
             CONVERT(decimal(18, 4), ISNULL(a.UnitMinCost, 0) * s.UnitMinStock),
             a.UnitMinCommitted,
             s.UnitMinStock * c.Weight,
-            s.UnitMinStock * c.UME,
             a.CreateDate,
             a.UpdateDate
         FROM DW_PRT.dw.Stock a
@@ -67,6 +68,8 @@ BEGIN
             ON b.WarehouseCode = a.WarehouseCode COLLATE DATABASE_DEFAULT AND b.Active = 'A'
         INNER JOIN dbo.DimProducts c
             ON c.ProductCode = a.ProductCode COLLATE DATABASE_DEFAULT AND c.IsActive = 'A'
+        LEFT JOIN dbo.DimUnits u
+            ON u.UnitCode = a.Unit COLLATE DATABASE_DEFAULT
         CROSS APPLY (VALUES (CONVERT(decimal(18, 2), FLOOR(a.UnitMinStock * 100) / 100))) s (UnitMinStock)
         WHERE a.DateKey = CONVERT(char(8), @DateKey);
 

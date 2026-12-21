@@ -5,7 +5,7 @@ CREATE TABLE [dbo].[Fact_Stock] (
     [IdProduct]          SMALLINT        NOT NULL,
     [IdClassification]   SMALLINT        NOT NULL,
     [IdSupplier]         SMALLINT        NOT NULL,
-    [Unit]               NVARCHAR (20)   NULL,
+    [IdUnit]             SMALLINT        NOT NULL,
     [Pieces]             INT             NULL,
     [UnitMaxCost]        DECIMAL (18, 4) NULL,
     [UnitMaxStock]       DECIMAL (18, 4) NULL,
@@ -16,7 +16,6 @@ CREATE TABLE [dbo].[Fact_Stock] (
     [UnitMinValuedStock] DECIMAL (18, 4) NULL,
     [UnitMinCommitted]   DECIMAL (18, 4) NULL,
     [Weight]             DECIMAL (18, 4) NULL,
-    [UME]                DECIMAL (18, 4) NULL,
     [CreateDate]         DATETIME        NULL,
     [UpdateDate]         DATETIME        NULL
 );
@@ -40,6 +39,10 @@ GO
 
 ALTER TABLE [dbo].[Fact_Stock]
     ADD CONSTRAINT [FK_Fact_Stock_DimProducts] FOREIGN KEY ([IdProduct]) REFERENCES [dbo].[DimProducts] ([IdProduct]);
+GO
+
+ALTER TABLE [dbo].[Fact_Stock]
+    ADD CONSTRAINT [FK_Fact_Stock_DimUnits] FOREIGN KEY ([IdUnit]) REFERENCES [dbo].[DimUnits] ([IdUnit]);
 GO
 
 ALTER TABLE [dbo].[Fact_Stock]

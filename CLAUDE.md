@@ -22,7 +22,9 @@ lo resuelve Roma y hacerlo igual, salvo que el usuario decida otra cosa.
 
 1. Cambiar los archivos del proyecto. El proyecto es la fuente de verdad: lo que se publica sale de ahi.
 2. Compilar: `.\tools\Build-Project.ps1` (por defecto Datamart_Pretoria, que compila tambien DW_PRT).
-   Compila en una copia en `%TEMP%`, no dentro de OneDrive. Hoy Pretoria da 0 errores y 28 advertencias ya conocidas.
+   Compila en una copia en `%TEMP%`, no dentro de OneDrive. Debe dar 0 errores. Las advertencias conocidas no
+   son errores: SQL71502 por `sp_set_session_context` (3 por cada SP de dimension) y `sp_executesql`,
+   SQL71558 en `sp_Update_DimDates` y el aviso de version nueva de Microsoft.Build.Sql.
 3. **Publicar o cambiar algo en RBI (objetos, datos, jobs) solo con la aprobacion explicita del usuario**
    para ese cambio. Es lo unico que necesita permiso; las consultas de solo lectura no.
 4. Desplegar con un script de PowerShell que use `tools\RbiTools.psm1`:
