@@ -49,7 +49,8 @@ desde Windows PowerShell 5.1, partiendo los archivos por las lineas `GO`.
   filas vacias (`'SIN ...'`) en espanol.
 - Archivos .sql en ASCII (sin tildes ni enies) y con fin de linea CRLF.
 - Todo SP lleva un comentario de cabecera que dice que hace, de donde lee y las reglas que aplica.
-- Carpetas que no se compilan (`Jobs`, `Security`): en el .sqlproj con `<Build Remove>` y `<None Include>`.
+- Lo que no se compila (la carpeta `Jobs` y el login de `Security`): en el .sqlproj con `<Build Remove>` y
+  `<None Include>`. El resto de `Security` (p. ej. el esquema `cube`) si se compila.
 - Dimensiones:
   - La fila 0 es "sin dato" (`'SIN ...'`). Lo que no cruza va a 0.
   - Lo que deja de venir activo queda con `IsActive = 'I'`; nunca se borra.
@@ -65,6 +66,11 @@ desde Windows PowerShell 5.1, partiendo los archivos por las lineas `GO`.
   Van siempre al final de la tabla, en ese orden (en Pretoria; Roma no se cambia).
 - Las unidades de medida se guardan como Id de `DimUnits` (`IdUnit`, `IdUnitMax`, `IdUnitMin`), cruzadas por
   codigo; lo que no cruza va a 0 'SIN UNIDAD'.
+- Territorio (`DimTerritories`): la zona de venta de la mesa (`FER-CHI-CEN` -> `CHI-CEN`), no `goal.territories`.
+  Los hechos llevan `IdTerritory` (el de su mesa) e `IdUbigeo` (el del cliente, sacado de su ultimo pedido).
+- Vistas del cubo tabular: esquema `cube` (`cube/Views/<Tabla>.sql`), una por dimension y por hecho, con el
+  nombre de su tabla, columnas en ingles y solo las que usa el modelo (sin fechas de carga, logins ni correos).
+  Los nombres en espanol los pone el modelo. El cubo (`SSAS PRETORIA`) lo arma el usuario; Claude no lo toca.
 
 ## Jobs de SQL Agent de Pretoria
 

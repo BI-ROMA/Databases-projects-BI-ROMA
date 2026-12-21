@@ -1,11 +1,15 @@
 /*==================================================================================================
   dbo.sp_Update_DimCustomers
   Origen  : DW_PRT.goal.business_partners, solo company_id = 19 y status = 'A'
-  Requiere: DimBusinessType ya cargada y DimIDTypes (tabla fija)
+  Requiere: DimBusinessType y DimUbigeos ya cargadas, y DimIDTypes (tabla fija)
   Fila 0  : 'SIN CLIENTE'
   Tipo    : CustomerType = 'Interno' si el codigo empieza con EM (empleados); 'Externo' en los demas
   Doc.    : tax_id_type_id 1 = DNI, 2 = CE, 3 = RUC, igual que DimIDTypes; otro valor -> 0
-  Sin origen en Goal todavia: direccion, ubigeo, latitud, longitud, telefono y linea de credito.
+  Ubigeo  : Goal no trae las direcciones del cliente. IdUbigeo = distrito de su ultimo pedido que lo
+            trae (mayor order_date y, si empatan, mayor id). El pedido trae el cliente con su direccion
+            (CL0013765-001): se cruza por la parte antes del guion. Departamento, provincia y distrito
+            se cruzan por nombre con DimUbigeos, sin distinguir tildes; si no cruza, 0 'SIN UBIGEO'.
+  Sin origen en Goal todavia: direccion, latitud, longitud, telefono y linea de credito.
             El canal y la sede salen de la cartera, no del cliente.
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
 ==================================================================================================*/
@@ -35,14 +39,44 @@ BEGIN
             IdBusinessType smallint     NOT NULL,
             IdIDType       smallint     NOT NULL,
             IDNumber       varchar(50)  COLLATE DATABASE_DEFAULT NULL,
+            IdUbigeo       smallint     NOT NULL,
             Email          varchar(150) COLLATE DATABASE_DEFAULT NULL,
             CreateDate     datetime     NULL,
             UpdateDate     datetime     NULL,
             IsActive       char(1)      COLLATE DATABASE_DEFAULT NOT NULL
         );
 
+        -- Ubigeo del cliente: el del ultimo pedido que trae distrito
+        DROP TABLE IF EXISTS #CustomerUbigeo;
+        WITH o AS (
+            SELECT
+                LEFT(c.Code, CHARINDEX('-', c.Code + '-') - 1) AS CustomerCode,
+                TRIM(o.department) AS DepartamentName,
+                TRIM(o.province)   AS ProvinceName,
+                TRIM(o.district)   AS DistrictName,
+                ROW_NUMBER() OVER (PARTITION BY LEFT(c.Code, CHARINDEX('-', c.Code + '-') - 1)
+                                   ORDER BY o.order_date DESC, o.id DESC) AS rn
+            FROM DW_PRT.goal.orders o
+            CROSS APPLY (VALUES (TRIM(o.customer_code))) c (Code)
+            WHERE o.company_id = @CompanyId
+              AND o.status = 'A'
+              AND o.deleted_at IS NULL
+              AND NULLIF(TRIM(o.district), '') IS NOT NULL
+              AND NULLIF(c.Code, '') IS NOT NULL
+        )
+        SELECT o.CustomerCode COLLATE DATABASE_DEFAULT AS CustomerCode, MIN(u.IdUbigeo) AS IdUbigeo
+        INTO #CustomerUbigeo
+        FROM o
+        INNER JOIN dbo.DimUbigeos u
+            ON  u.DistrictName    COLLATE Latin1_General_CI_AI = o.DistrictName    COLLATE Latin1_General_CI_AI
+            AND u.ProvinceName    COLLATE Latin1_General_CI_AI = o.ProvinceName    COLLATE Latin1_General_CI_AI
+            AND u.DepartamentName COLLATE Latin1_General_CI_AI = o.DepartamentName COLLATE Latin1_General_CI_AI
+            AND u.IdUbigeo <> 0
+        WHERE o.rn = 1
+        GROUP BY o.CustomerCode;
+
         INSERT INTO #GoalCustomers (
-            CustomerCode, CustomerName, CustomerType, IdBusinessType, IdIDType, IDNumber, Email,
+            CustomerCode, CustomerName, CustomerType, IdBusinessType, IdIDType, IDNumber, IdUbigeo, Email,
             CreateDate, UpdateDate, IsActive)
         SELECT
             TRIM(b.customer_code),
@@ -51,6 +85,7 @@ BEGIN
             ISNULL(dt.IdBusinessType, 0),
             CASE WHEN b.tax_id_type_id IN (1, 2, 3) THEN b.tax_id_type_id ELSE 0 END,
             NULLIF(LEFT(TRIM(b.tax_id), 50), ''),
+            ISNULL(cu.IdUbigeo, 0),
             NULLIF(LEFT(TRIM(b.email), 150), ''),
             b.created_at,
             b.updated_at,
@@ -63,6 +98,8 @@ BEGIN
         LEFT JOIN dbo.DimBusinessType dt
             ON  dt.BusinessTypeCode    = TRIM(ISNULL(p.code, n.code)) COLLATE DATABASE_DEFAULT
             AND dt.SubBusinessTypeCode = CASE WHEN p.id IS NULL THEN '-' ELSE TRIM(n.code) END COLLATE DATABASE_DEFAULT
+        LEFT JOIN #CustomerUbigeo cu
+            ON cu.CustomerCode = TRIM(b.customer_code) COLLATE DATABASE_DEFAULT
         WHERE b.company_id = @CompanyId
           AND b.status = 'A'
           AND NULLIF(TRIM(b.customer_code), '') IS NOT NULL;
@@ -76,9 +113,9 @@ BEGIN
         BEGIN
             SET IDENTITY_INSERT dbo.DimCustomers ON;
             INSERT INTO dbo.DimCustomers (
-                IdCustomer, CustomerCode, CustomerName, CustomerType, IdBusinessType, IdIDType, IsActive)
+                IdCustomer, CustomerCode, CustomerName, CustomerType, IdBusinessType, IdIDType, IdUbigeo, IsActive)
             VALUES (
-                0, '-', 'SIN CLIENTE', 'Externo', 0, 0, 'A');
+                0, '-', 'SIN CLIENTE', 'Externo', 0, 0, 0, 'A');
             SET IDENTITY_INSERT dbo.DimCustomers OFF;
         END
 
@@ -86,11 +123,11 @@ BEGIN
         -- PASO 3: insertar los clientes nuevos
         ----------------------------------------------------------------------------------------
         INSERT INTO dbo.DimCustomers (
-            CustomerCode, CustomerName, CustomerType, IdBusinessType, IdIDType, IDNumber, Email,
+            CustomerCode, CustomerName, CustomerType, IdBusinessType, IdIDType, IDNumber, IdUbigeo, Email,
             CreateDate, UpdateDate, IsActive)
         SELECT
             s.CustomerCode, s.CustomerName, s.CustomerType, s.IdBusinessType, s.IdIDType, s.IDNumber,
-            s.Email, s.CreateDate, s.UpdateDate, s.IsActive
+            s.IdUbigeo, s.Email, s.CreateDate, s.UpdateDate, s.IsActive
         FROM #GoalCustomers s
         WHERE NOT EXISTS (
             SELECT 1 FROM dbo.DimCustomers d
@@ -106,6 +143,7 @@ BEGIN
                 d.IdBusinessType = s.IdBusinessType,
                 d.IdIDType       = s.IdIDType,
                 d.IDNumber       = s.IDNumber,
+                d.IdUbigeo       = s.IdUbigeo,
                 d.Email          = s.Email,
                 d.CreateDate     = s.CreateDate,
                 d.UpdateDate     = s.UpdateDate,
@@ -113,10 +151,10 @@ BEGIN
         FROM dbo.DimCustomers d
         INNER JOIN #GoalCustomers s ON s.CustomerCode = d.CustomerCode
         WHERE NOT EXISTS (
-            SELECT d.CustomerName, d.CustomerType, d.IdBusinessType, d.IdIDType, d.IDNumber, d.Email,
+            SELECT d.CustomerName, d.CustomerType, d.IdBusinessType, d.IdIDType, d.IDNumber, d.IdUbigeo, d.Email,
                    d.CreateDate, d.UpdateDate, d.IsActive
             INTERSECT
-            SELECT s.CustomerName, s.CustomerType, s.IdBusinessType, s.IdIDType, s.IDNumber, s.Email,
+            SELECT s.CustomerName, s.CustomerType, s.IdBusinessType, s.IdIDType, s.IDNumber, s.IdUbigeo, s.Email,
                    s.CreateDate, s.UpdateDate, s.IsActive
         );
 

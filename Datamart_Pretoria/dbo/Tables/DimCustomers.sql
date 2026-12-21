@@ -6,7 +6,8 @@ CREATE TABLE [dbo].[DimCustomers] (
     [IdBusinessType] SMALLINT      NOT NULL,
     [IdIDType]       SMALLINT      NOT NULL,
     [IDNumber]       VARCHAR (50)  NULL,
-    [Email]          VARCHAR (150) NULL,
+    [IdUbigeo]       SMALLINT      NOT NULL,
+    [Email]         VARCHAR (150) NULL,
     [IsActive]       CHAR (1)      NULL,
     [CreateDate]     DATETIME      NULL,
     [UpdateDate]     DATETIME      NULL
@@ -26,11 +27,19 @@ ALTER TABLE [dbo].[DimCustomers]
 GO
 
 ALTER TABLE [dbo].[DimCustomers]
+    ADD CONSTRAINT [FK_DimCustomers_DimUbigeos] FOREIGN KEY ([IdUbigeo]) REFERENCES [dbo].[DimUbigeos] ([IdUbigeo]);
+GO
+
+ALTER TABLE [dbo].[DimCustomers]
     ADD CONSTRAINT [DF_DimCustomers_IdBusinessType] DEFAULT ((0)) FOR [IdBusinessType];
 GO
 
 ALTER TABLE [dbo].[DimCustomers]
     ADD CONSTRAINT [DF_DimCustomers_IdIDType] DEFAULT ((0)) FOR [IdIDType];
+GO
+
+ALTER TABLE [dbo].[DimCustomers]
+    ADD CONSTRAINT [DF_DimCustomers_IdUbigeo] DEFAULT ((0)) FOR [IdUbigeo];
 GO
 
 ALTER TABLE [dbo].[DimCustomers]

@@ -4,6 +4,7 @@ CREATE TABLE [dbo].[Fact_Sales] (
     [IdPortfolio]         SMALLINT        NOT NULL,
     [IdTeam]              SMALLINT        NOT NULL,
     [IdTeamGroup]         SMALLINT        NOT NULL,
+    [IdTerritory]         SMALLINT        NOT NULL,
     [IdChannel]           SMALLINT        NOT NULL,
     [IdSupplier]          SMALLINT        NOT NULL,
     [IdClassification]    SMALLINT        NOT NULL,
@@ -11,6 +12,7 @@ CREATE TABLE [dbo].[Fact_Sales] (
     [IdPromotion]         INT             NOT NULL,
     [IdCustomer]          INT             NOT NULL,
     [IdBusinessType]      SMALLINT        NOT NULL,
+    [IdUbigeo]            SMALLINT        NOT NULL,
     [IdSeller]            SMALLINT        NOT NULL,
     [IdSupervisor]        SMALLINT        NOT NULL,
     [IdSalesHead]         SMALLINT        NOT NULL,
@@ -60,6 +62,10 @@ ALTER TABLE [dbo].[Fact_Sales]
 GO
 
 ALTER TABLE [dbo].[Fact_Sales]
+    ADD CONSTRAINT [FK_Fact_Sales_DimTerritories] FOREIGN KEY ([IdTerritory]) REFERENCES [dbo].[DimTerritories] ([IdTerritory]);
+GO
+
+ALTER TABLE [dbo].[Fact_Sales]
     ADD CONSTRAINT [FK_Fact_Sales_DimChannels] FOREIGN KEY ([IdChannel]) REFERENCES [dbo].[DimChannels] ([IdChannel]);
 GO
 
@@ -85,6 +91,10 @@ GO
 
 ALTER TABLE [dbo].[Fact_Sales]
     ADD CONSTRAINT [FK_Fact_Sales_DimBusinessType] FOREIGN KEY ([IdBusinessType]) REFERENCES [dbo].[DimBusinessType] ([IdBusinessType]);
+GO
+
+ALTER TABLE [dbo].[Fact_Sales]
+    ADD CONSTRAINT [FK_Fact_Sales_DimUbigeos] FOREIGN KEY ([IdUbigeo]) REFERENCES [dbo].[DimUbigeos] ([IdUbigeo]);
 GO
 
 ALTER TABLE [dbo].[Fact_Sales]

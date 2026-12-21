@@ -71,15 +71,16 @@ BEGIN
         ( 8, 'sp_Update_DimVisitDay',         0),
         ( 9, 'sp_Update_DimUbigeos',          0),
         (10, 'sp_Update_DimBranches',         0),  -- requiere DimUbigeos
-        (11, 'sp_Update_DimChannels',         0),
-        (12, 'sp_Update_DimTeamGroups',       0),
-        (13, 'sp_Update_DimTeams',            0),  -- requiere DimTeamGroups + DimBranches
-        (14, 'sp_Update_DimSellers',          0),
-        (15, 'sp_Update_DimPortfolios',       0),  -- requiere DimTeams + DimChannels + DimSellers
-        (16, 'sp_Update_DimHistoryPortfolios',0),  -- requiere DimPortfolios + DimTeams
-        (17, 'sp_Update_DimBusinessType',     0),
-        (18, 'sp_Update_DimCustomers',        0),  -- requiere DimBusinessType
-        (19, 'sp_Update_DimPromotions',       0);  -- DimOrders y DimDocuments se cargan con su hecho, por periodo
+        (11, 'sp_Update_DimTerritories',      0),  -- requiere DimBranches
+        (12, 'sp_Update_DimChannels',         0),
+        (13, 'sp_Update_DimTeamGroups',       0),
+        (14, 'sp_Update_DimTeams',            0),  -- requiere DimTeamGroups + DimBranches + DimTerritories
+        (15, 'sp_Update_DimSellers',          0),
+        (16, 'sp_Update_DimPortfolios',       0),  -- requiere DimTeams + DimChannels + DimSellers
+        (17, 'sp_Update_DimHistoryPortfolios',0),  -- requiere DimPortfolios + DimTeams
+        (18, 'sp_Update_DimBusinessType',     0),
+        (19, 'sp_Update_DimCustomers',        0),  -- requiere DimBusinessType + DimUbigeos
+        (20, 'sp_Update_DimPromotions',       0);  -- DimOrders y DimDocuments se cargan con su hecho, por periodo
 
     SELECT @Total = COUNT(*) FROM @Plan;
 

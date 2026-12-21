@@ -7,7 +7,8 @@
               DimHistoryPortfolios del periodo; si la cartera no tiene foto, de DimPortfolios/DimTeams.
             - Vendedor = el del pedido. Vacio o el generico de Goal ("-Ningun empleado del
               departamento de ventas-") -> SIN VENDEDOR (SellerCode = -1); no encontrado -> 0.
-            - Cliente sin domicilio; el giro sale del cliente. Tipo de venta: 1 = cliente 'Interno'
+            - Territorio = el de la mesa de la linea (DimTeams.IdTerritory); sin mesa -> 0.
+            - El giro y el ubigeo salen del cliente (DimCustomers). Tipo de venta: 1 = cliente 'Interno'
               (VTAOFIC), 2 = externo (VTATOPE), 0 = cliente no encontrado.
             - Almacen: el que trae la linea o la cabecera del pedido; si no, el principal de la sede de la mesa
               (DimBranches.IdWarehouse).
@@ -67,6 +68,7 @@ BEGIN
             ISNULL(p.IdPortfolio, 0)                                         AS IdPortfolio,
             ISNULL(t.IdTeam, 0)                                              AS IdTeam,
             ISNULL(t.IdTeamGroup, 0)                                         AS IdTeamGroup,
+            ISNULL(t.IdTerritory, 0)                                         AS IdTerritory,
             ISNULL(COALESCE(h.IdChannel, p.IdChannel), 0)                    AS IdChannel,
             ISNULL(pr.IdSupplier, 0)                                         AS IdSupplier,
             ISNULL(pr.IdClassification, 0)                                   AS IdClassification,
@@ -74,6 +76,7 @@ BEGIN
             ISNULL(pm.IdPromotion, 0)                                        AS IdPromotion,
             ISNULL(c.IdCustomer, 0)                                          AS IdCustomer,
             ISNULL(c.IdBusinessType, 0)                                      AS IdBusinessType,
+            ISNULL(c.IdUbigeo, 0)                                            AS IdUbigeo,
             CASE WHEN a.SellerCode IS NULL
                    OR s.SellerName LIKE '%Ning_n empleado del departamento de ventas%' THEN @IdNoSeller
                  ELSE ISNULL(s.IdSeller, 0) END                              AS IdSeller,
@@ -143,16 +146,18 @@ BEGIN
         DELETE FROM dbo.Fact_Orders WHERE DateKey >= @DkIni AND DateKey < @DkFin;
 
         INSERT INTO dbo.Fact_Orders (
-            DateKey, Period, IdPortfolio, IdTeam, IdTeamGroup, IdChannel, IdSupplier, IdClassification,
-            IdProduct, IdPromotion, IdCustomer, IdBusinessType, IdSeller, IdSupervisor, IdSalesHead,
+            DateKey, Period, IdPortfolio, IdTeam, IdTeamGroup, IdTerritory, IdChannel, IdSupplier,
+            IdClassification, IdProduct, IdPromotion, IdCustomer, IdBusinessType, IdUbigeo, IdSeller,
+            IdSupervisor, IdSalesHead,
             IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, UnitQuantity,
             Quantity, IGVPercent, DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
             DiscountPercentF, DiscountFWithoutIGV, DiscountFWithIGV, PriceBeforeDiscount,
             TotalSaleWithoutIGV, TotalSaleWithIGV, Cost, TotalCostWithoutIGV, TotalCostWithIGV,
             Weight, CreateDate, UpdateDate)
         SELECT
-            DateKey, Period, IdPortfolio, IdTeam, IdTeamGroup, IdChannel, IdSupplier, IdClassification,
-            IdProduct, IdPromotion, IdCustomer, IdBusinessType, IdSeller, IdSupervisor, IdSalesHead,
+            DateKey, Period, IdPortfolio, IdTeam, IdTeamGroup, IdTerritory, IdChannel, IdSupplier,
+            IdClassification, IdProduct, IdPromotion, IdCustomer, IdBusinessType, IdUbigeo, IdSeller,
+            IdSupervisor, IdSalesHead,
             IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, UnitQuantity,
             Quantity, IGVPercent, DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
             DiscountPercentF, DiscountFWithoutIGV, DiscountFWithIGV, PriceBeforeDiscount,
@@ -165,18 +170,22 @@ BEGIN
         ----------------------------------------------------------------------------------------
         -- PASO 5: resumen para el log del job (lineas que no encontraron su dimension)
         ----------------------------------------------------------------------------------------
-        DECLARE @Rows int, @NoProduct int, @NoCustomer int, @NoPortfolio int, @NoSeller int, @NoWarehouse int;
+        DECLARE @Rows int, @NoProduct int, @NoCustomer int, @NoPortfolio int, @NoSeller int, @NoWarehouse int,
+                @NoTerritory int, @NoUbigeo int;
 
         SELECT @Rows        = COUNT(*),
                @NoProduct   = SUM(CASE WHEN IdProduct   = 0 THEN 1 ELSE 0 END),
                @NoCustomer  = SUM(CASE WHEN IdCustomer  = 0 THEN 1 ELSE 0 END),
                @NoPortfolio = SUM(CASE WHEN IdPortfolio = 0 THEN 1 ELSE 0 END),
                @NoSeller    = SUM(CASE WHEN IdSeller    = 0 THEN 1 ELSE 0 END),
-               @NoWarehouse = SUM(CASE WHEN IdWarehouse = 0 THEN 1 ELSE 0 END)
+               @NoWarehouse = SUM(CASE WHEN IdWarehouse = 0 THEN 1 ELSE 0 END),
+               @NoTerritory = SUM(CASE WHEN IdTerritory = 0 THEN 1 ELSE 0 END),
+               @NoUbigeo    = SUM(CASE WHEN IdUbigeo    = 0 THEN 1 ELSE 0 END)
         FROM #Fact;
 
-        RAISERROR('Fact_Orders %s: %d lineas. En 0 -> producto %d, cliente %d, cartera %d, vendedor %d, almacen %d.',
-                  10, 1, @Period, @Rows, @NoProduct, @NoCustomer, @NoPortfolio, @NoSeller, @NoWarehouse) WITH NOWAIT;
+        RAISERROR('Fact_Orders %s: %d lineas. En 0 -> producto %d, cliente %d, cartera %d, vendedor %d, almacen %d, territorio %d, ubigeo %d.',
+                  10, 1, @Period, @Rows, @NoProduct, @NoCustomer, @NoPortfolio, @NoSeller, @NoWarehouse,
+                  @NoTerritory, @NoUbigeo) WITH NOWAIT;
 
         DROP TABLE IF EXISTS #Fact;
 

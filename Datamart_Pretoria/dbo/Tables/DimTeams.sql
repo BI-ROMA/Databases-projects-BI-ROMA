@@ -4,6 +4,7 @@ CREATE TABLE [dbo].[DimTeams] (
     [TeamName]     VARCHAR (100) NULL,
     [IdTeamGroup]  SMALLINT      NOT NULL,
     [IdBranch]     SMALLINT      NOT NULL,
+    [IdTerritory]  SMALLINT      NOT NULL,
     [IdSupervisor] SMALLINT      NOT NULL,
     [IsActive]     CHAR (1)      NULL,
     [CreateDate]   DATETIME      NULL,
@@ -24,6 +25,10 @@ ALTER TABLE [dbo].[DimTeams]
 GO
 
 ALTER TABLE [dbo].[DimTeams]
+    ADD CONSTRAINT [FK_DimTeams_DimTerritories] FOREIGN KEY ([IdTerritory]) REFERENCES [dbo].[DimTerritories] ([IdTerritory]);
+GO
+
+ALTER TABLE [dbo].[DimTeams]
     ADD CONSTRAINT [FK_DimTeams_DimSupervisors] FOREIGN KEY ([IdSupervisor]) REFERENCES [dbo].[DimSupervisors] ([IdSupervisor]);
 GO
 
@@ -33,6 +38,10 @@ GO
 
 ALTER TABLE [dbo].[DimTeams]
     ADD CONSTRAINT [DF_DimTeams_IdBranch] DEFAULT ((0)) FOR [IdBranch];
+GO
+
+ALTER TABLE [dbo].[DimTeams]
+    ADD CONSTRAINT [DF_DimTeams_IdTerritory] DEFAULT ((0)) FOR [IdTerritory];
 GO
 
 ALTER TABLE [dbo].[DimTeams]
