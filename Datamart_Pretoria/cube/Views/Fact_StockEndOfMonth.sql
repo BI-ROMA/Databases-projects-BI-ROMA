@@ -2,8 +2,10 @@
   cube.Fact_StockEndOfMonth: vista del cubo tabular de Pretoria
   Muestra: El stock de cierre de cada mes: la ultima foto cargada de cada mes. El mes en curso
            muestra su ultima foto hasta que cierra (Roma usa el ultimo dia exacto del mes).
-  Lee de : dbo.Fact_Stock
+  Lee de : dbo.Fact_Stock, dbo.DimBranches
   Llave  : una fila por mes, almacen y producto
+  Reglas : solo almacenes principales (los de DimBranches.IdWarehouse), como cube.DimWarehouses.
+           La tabla Fact_Stock guarda todos los almacenes.
 ==================================================================================================*/
 CREATE VIEW [cube].[Fact_StockEndOfMonth]
 AS
@@ -25,5 +27,6 @@ SELECT
     f.UnitMinCommitted,
     f.[Weight]
 FROM dbo.Fact_Stock f
-WHERE f.DateKey IN (SELECT MAX(x.DateKey) FROM dbo.Fact_Stock x GROUP BY x.DateKey / 100);
+WHERE f.DateKey IN (SELECT MAX(x.DateKey) FROM dbo.Fact_Stock x GROUP BY x.DateKey / 100)
+  AND EXISTS (SELECT 1 FROM dbo.DimBranches b WHERE b.IdWarehouse = f.IdWarehouse);
 GO

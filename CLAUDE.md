@@ -71,6 +71,8 @@ desde Windows PowerShell 5.1, partiendo los archivos por las lineas `GO`.
 - Vistas del cubo tabular: esquema `cube` (`cube/Views/<Tabla>.sql`), una por dimension y por hecho, con el
   nombre de su tabla, columnas en ingles y solo las que usa el modelo (sin fechas de carga, logins ni correos).
   Los nombres en espanol los pone el modelo. El cubo (`SSAS PRETORIA`) lo arma el usuario; Claude no lo toca.
+  Almacenes: el modelo solo ve los principales (el de cada sede en `DimBranches.IdWarehouse`), tambien en las
+  vistas de stock; las tablas guardan todos.
 
 ## Jobs de SQL Agent de Pretoria
 
