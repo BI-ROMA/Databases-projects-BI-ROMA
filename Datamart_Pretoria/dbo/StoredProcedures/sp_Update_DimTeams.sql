@@ -4,8 +4,10 @@
             Nombres cruzados con Goal: ver sp_Update_DimTeamGroups.
   Requiere: DimTeamGroups y DimBranches ya cargadas (sin dato o inactivo -> Id 0)
   Fila 0  : 'SIN MESA'
-  Manual  : IdSupervisor (este SP no lo toca; nace en 0). DimSupervisors y DimSalesHeads se llenan a
-            mano, sin SP: aqui solo se crea su fila 0, porque la mesa referencia al supervisor (FK).
+  Manual  : IdSupervisor. La mesa nueva nace con el supervisor 'GENERAL' (0 si no existe); despues
+            se cambia a mano y este SP no lo vuelve a tocar. DimSupervisors y DimSalesHeads se
+            llenan a mano, sin SP: aqui solo se crea su fila 0, porque la mesa referencia al
+            supervisor (FK).
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimTeams]
@@ -96,12 +98,15 @@ BEGIN
         END
 
         ----------------------------------------------------------------------------------------
-        -- PASO 3: insertar las mesas nuevas
+        -- PASO 3: insertar las mesas nuevas, con el supervisor GENERAL
         ----------------------------------------------------------------------------------------
+        DECLARE @IdGeneral smallint = ISNULL(
+            (SELECT IdSupervisor FROM dbo.DimSupervisors WHERE SupervisorCode = 'GENERAL'), 0);
+
         INSERT INTO dbo.DimTeams (
-            TeamCode, TeamName, IdTeamGroup, IdBranch, CreateDate, UpdateDate, IsActive)
+            TeamCode, TeamName, IdTeamGroup, IdBranch, IdSupervisor, CreateDate, UpdateDate, IsActive)
         SELECT
-            s.TeamCode, s.TeamName, s.IdTeamGroup, s.IdBranch, s.CreateDate, s.UpdateDate, s.IsActive
+            s.TeamCode, s.TeamName, s.IdTeamGroup, s.IdBranch, @IdGeneral, s.CreateDate, s.UpdateDate, s.IsActive
         FROM #GoalTeams s
         WHERE NOT EXISTS (
             SELECT 1 FROM dbo.DimTeams d

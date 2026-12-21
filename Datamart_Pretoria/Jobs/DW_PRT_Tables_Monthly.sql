@@ -2,8 +2,8 @@
   Job     : DW_PRT Tables Monthly
   Que hace: carga de noche de DW_PRT desde DW_PRT.goal
               1. dw.sp_Update_Sales -> ventas (facturas validas) del mes anterior y del mes actual
-  Horario : 23:30 y 04:30. Airbyte sincroniza ventas con el cron 0 0 22,3 * * ? * (22:00 y 03:00);
-            con estas horas se recogen ambas, sea el cron en hora de Peru o en UTC.
+  Horario : 23:30 y 04:30. Airbyte sincroniza ventas con el cron 0 0 22,3 * * ? * en hora de Peru
+            (22:00 y 03:00); cada corrida recoge la sincronizacion anterior.
   Sigue   : PRETORIA Fact Sales, 15 minutos despues.
   Uso     : ejecutar en RBI. Se puede volver a ejecutar: borra el job con este nombre (y su
             historial) y lo crea de nuevo.

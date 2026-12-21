@@ -14,7 +14,10 @@
   Bonif. : line_type = 'BONIFICATION' en el pedido o descuento 100 -> IsBonus = 1 y costo total 0.
   Codigos: producto por product_code (product_id viene vacio en muchas lineas); cliente sin
            domicilio; almacen del comprobante, si no el de la linea de pedido, si no el del pedido.
-  Uso    : EXEC dw.sp_Update_Sales;                      -- mes actual
+  Copias : Goal a veces emite dos veces el mismo comprobante (12/12/2026: 75 pedidos). Si dos
+           comprobantes validos del mismo pedido y tipo tienen las mismas lineas (linea de pedido,
+           cantidad y monto), se carga solo el primero (menor id) y se avisa cuantos se omitieron.
+  Uso    :EXEC dw.sp_Update_Sales;                      -- mes actual
            EXEC dw.sp_Update_Sales @Period = '202612';
 ==================================================================================================*/
 CREATE PROCEDURE [dw].[sp_Update_Sales]
@@ -31,8 +34,42 @@ BEGIN
 
     DECLARE @Ini date = CONVERT(date, @Period + '01', 112);
     DECLARE @Fin date = DATEADD(MONTH, 1, @Ini);
+    DECLARE @Repeated int;
 
     BEGIN TRY
+
+        ----------------------------------------------------------------------------------------
+        -- Comprobantes repetidos: copia exacta de otro valido del mismo pedido y tipo (mismas
+        -- lineas de pedido, cantidades y montos). Se queda el primero emitido (menor id).
+        ----------------------------------------------------------------------------------------
+        DROP TABLE IF EXISTS #Repeated;
+
+        SELECT x.id
+        INTO #Repeated
+        FROM (
+            SELECT si.id,
+                   ROW_NUMBER() OVER (PARTITION BY si.order_id, si.document_type_sunat, l.Signature
+                                      ORDER BY si.id) AS Rn
+            FROM goal.sales_invoices si
+            INNER JOIN goal.orders o
+                ON o.id = si.order_id AND o.company_id = @CompanyId
+            CROSS APPLY (
+                SELECT HASHBYTES('SHA2_256',
+                           STRING_AGG(CONVERT(varchar(max), CONCAT(il.order_line_id, ':', il.quantity, ':', il.line_subtotal)), ',')
+                               WITHIN GROUP (ORDER BY il.order_line_id, il.quantity, il.line_subtotal))
+                FROM goal.sales_invoice_lines il
+                WHERE il.sales_invoice_id = si.id AND il.company_id = @CompanyId
+                  AND il.status = 'A' AND il.deleted_at IS NULL
+            ) l (Signature)
+            WHERE si.company_id = @CompanyId
+              AND si.status = 'posted'
+              AND si.deleted_at IS NULL
+              AND o.order_date >= @Ini
+              AND o.order_date <  @Fin
+        ) x
+        WHERE x.Rn > 1;
+
+        SET @Repeated = @@ROWCOUNT;
 
         BEGIN TRANSACTION;
 
@@ -104,9 +141,14 @@ BEGIN
           AND si.deleted_at IS NULL
           AND d.SaleDate >= @Ini
           AND d.SaleDate <  @Fin
-          AND NULLIF(TRIM(si.document_code), '') IS NOT NULL;
+          AND NULLIF(TRIM(si.document_code), '') IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM #Repeated r WHERE r.id = si.id);
 
         COMMIT TRANSACTION;
+
+        IF @Repeated > 0
+            RAISERROR('dw.Sales %s: %d comprobantes repetidos no se cargaron (copia exacta de otro del mismo pedido).',
+                      10, 1, @Period, @Repeated) WITH NOWAIT;
 
     END TRY
     BEGIN CATCH
