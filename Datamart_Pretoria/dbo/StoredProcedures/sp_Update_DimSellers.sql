@@ -3,7 +3,9 @@
   Origen  : DW_PRT.goal.sellers, solo company_id = 19 y status = 'A'
   Requiere: DimIDTypes (tabla fija)
   Codigo  : SellerCode = sellers.id. Goal no tiene codigo de vendedor y el login puede cambiar.
-  Fila 0  : 'SIN VENDEDOR'
+  Fila 0  : 'VENDEDOR NO DEFINIDO' = dato que no cruza
+  Fila -1 : SellerCode = -1 'SIN VENDEDOR' = cartera vacante (sin vendedor en Goal o con el generico
+            "-Ningun empleado del departamento de ventas-"). Fija: nunca pasa a 'I'.
   Cartera : no va aqui. Un vendedor puede tener varias: la cartera dice quien es su vendedor
             (DimPortfolios.IdSeller).
   Corto   : SellerNameShort = las dos primeras palabras (nombre y primer apellido).
@@ -66,7 +68,7 @@ BEGIN
         BEGIN TRANSACTION;
 
         ----------------------------------------------------------------------------------------
-        -- PASO 2: fila 0 = sin dato
+        -- PASO 2: fila 0 = dato que no cruza; fila SellerCode -1 = cartera sin vendedor
         ----------------------------------------------------------------------------------------
         IF NOT EXISTS (SELECT 1 FROM dbo.DimSellers WHERE IdSeller = 0)
         BEGIN
@@ -74,9 +76,15 @@ BEGIN
             INSERT INTO dbo.DimSellers (
                 IdSeller, SellerCode, SellerName, SellerNameShort, IdIDType, IsActive)
             VALUES (
-                0, 0, 'SIN VENDEDOR', 'SIN VENDEDOR', 0, 'A');
+                0, 0, 'VENDEDOR NO DEFINIDO', 'VENDEDOR NO DEFINIDO', 0, 'A');
             SET IDENTITY_INSERT dbo.DimSellers OFF;
         END
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.DimSellers WHERE SellerCode = -1)
+            INSERT INTO dbo.DimSellers (
+                SellerCode, SellerName, SellerNameShort, IdIDType, IsActive)
+            VALUES (
+                -1, 'SIN VENDEDOR', 'SIN VENDEDOR', 0, 'A');
 
         ----------------------------------------------------------------------------------------
         -- PASO 3: insertar los vendedores nuevos
@@ -124,6 +132,7 @@ BEGIN
             SET d.IsActive = 'I'
         FROM dbo.DimSellers d
         WHERE d.IdSeller <> 0
+          AND d.SellerCode <> -1
           AND (d.IsActive IS NULL OR d.IsActive <> 'I')
           AND NOT EXISTS (SELECT 1 FROM #GoalSellers s WHERE s.SellerCode = d.SellerCode);
 

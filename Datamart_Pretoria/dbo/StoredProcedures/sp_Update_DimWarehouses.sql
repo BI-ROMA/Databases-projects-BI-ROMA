@@ -2,6 +2,7 @@
   dbo.sp_Update_DimWarehouses
   Origen  : DW_PRT.goal.warehouses, solo company_id = 19 y status = 'A'
   Fila 0  : 'SIN ALMACEN'
+  Codigo  : VARCHAR(10), igual que DW_PRT.dw.Stock y Roma. Un codigo mas largo detiene la carga.
   Corto   : WarehouseNameShort = 'ALMACEN <SEDE>' (Chiclayo, Jaen o Piura); si el nombre no trae la
             sede, queda el nombre completo. Solo se llena si esta en NULL, asi que respeta lo
             corregido a mano. Para recalcularlo, ponerlo en NULL.
@@ -23,7 +24,7 @@ BEGIN
         ----------------------------------------------------------------------------------------
         DROP TABLE IF EXISTS #GoalWarehouses;
         CREATE TABLE #GoalWarehouses (
-            WarehouseCode      varchar(50)  COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
+            WarehouseCode      varchar(10)  COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
             WarehouseName      varchar(100) COLLATE DATABASE_DEFAULT NULL,
             WarehouseNameShort varchar(100) COLLATE DATABASE_DEFAULT NULL,
             CreateDate         datetime     NULL,

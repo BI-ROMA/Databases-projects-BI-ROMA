@@ -9,7 +9,8 @@ CREATE TABLE [dbo].[DimSalesHeads] (
     [Phone]              VARCHAR (50)  NULL,
     [Email]              VARCHAR (150) NULL,
     [CreateDate]         DATETIME      NULL,
-    [IsActive]           CHAR (1)      NULL
+    [IsActive]           CHAR (1)      NULL,
+    [UpdateDate]         DATETIME      NULL
 );
 GO
 
@@ -44,13 +45,15 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- Guarda el antes y el despues de las filas que realmente cambiaron. CreateDate y UpdateDate
-    -- son fechas de carga y no cuentan como cambio: si solo cambian ellas, no se registra nada.
-    INSERT INTO dbo.DimXProcessLOG (RunId, TableName, RecordId, OldData, NewData, Changes)
-    SELECT CONVERT(uniqueidentifier, SESSION_CONTEXT(N'RunId')),   -- NULL si no viene del SP
-           'DimSalesHeads', x.Id, x.OldData, x.NewData, c.Changes
+    -- Tabla que se llena a mano: guarda el antes y el despues de las filas que realmente cambiaron
+    -- y les pone UpdateDate. CreateDate y UpdateDate no cuentan como cambio. Los triggers
+    -- recursivos estan apagados en la base, asi que el UPDATE de abajo no vuelve a disparar este.
+    DECLARE @Changed TABLE (Id smallint PRIMARY KEY, OldData nvarchar(max), NewData nvarchar(max), Changes nvarchar(max));
+
+    INSERT INTO @Changed (Id, OldData, NewData, Changes)
+    SELECT x.Id, x.OldData, x.NewData, c.Changes
     FROM (
-        SELECT CONVERT(nvarchar(100), i.IdSalesHead) AS Id,
+        SELECT i.IdSalesHead AS Id,
                (SELECT * FROM deleted  d WHERE d.IdSalesHead = i.IdSalesHead FOR JSON PATH, WITHOUT_ARRAY_WRAPPER, INCLUDE_NULL_VALUES) AS OldData,
                (SELECT * FROM inserted n WHERE n.IdSalesHead = i.IdSalesHead FOR JSON PATH, WITHOUT_ARRAY_WRAPPER, INCLUDE_NULL_VALUES) AS NewData
         FROM inserted i
@@ -63,5 +66,15 @@ BEGIN
           AND NOT EXISTS (SELECT a.[value] INTERSECT SELECT n.[value])
     ) c (Changes)
     WHERE c.Changes IS NOT NULL;
+
+    INSERT INTO dbo.DimXProcessLOG (RunId, TableName, RecordId, OldData, NewData, Changes)
+    SELECT CONVERT(uniqueidentifier, SESSION_CONTEXT(N'RunId')),   -- NULL si no viene de un SP
+           'DimSalesHeads', CONVERT(nvarchar(100), Id), OldData, NewData, Changes
+    FROM @Changed;
+
+    UPDATE t
+        SET t.UpdateDate = GETDATE()
+    FROM dbo.DimSalesHeads t
+    INNER JOIN @Changed c ON c.Id = t.IdSalesHead;
 END;
 GO

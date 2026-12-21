@@ -5,6 +5,8 @@
   Fila 0  : 'SIN CARTERA'
   Vendedor: IdSeller = vendedor asignado hoy. Goal solo guarda la asignacion actual; la de cada mes
             queda en DimHistoryPortfolios y cada cambio en DimXProcessLOG.
+            Cartera vacante (sin seller_id o con el vendedor generico de Goal "-Ningun empleado del
+            departamento de ventas-") -> SIN VENDEDOR (SellerCode = -1). Vendedor que no cruza -> 0.
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimPortfolios]
@@ -20,6 +22,11 @@ BEGIN
     EXEC sys.sp_set_session_context N'RunId', @RunId;
 
     BEGIN TRY
+
+        DECLARE @IdNoSeller smallint = (SELECT IdSeller FROM dbo.DimSellers WHERE SellerCode = -1);
+
+        IF @IdNoSeller IS NULL
+            THROW 50011, 'DimSellers no tiene la fila SIN VENDEDOR (SellerCode = -1). Ejecutar sp_Update_DimSellers.', 1;
 
         ----------------------------------------------------------------------------------------
         -- PASO 1: materializar el origen una sola vez, con la collation de esta base.
@@ -42,7 +49,9 @@ BEGIN
             TRIM(p.code),
             ISNULL(dt.IdTeam, 0),
             ISNULL(dc.IdChannel, 0),
-            ISNULL(ds.IdSeller, 0),
+            CASE WHEN p.seller_id IS NULL
+                   OR s.name LIKE '%Ning_n empleado del departamento de ventas%' THEN @IdNoSeller
+                 ELSE ISNULL(ds.IdSeller, 0) END,
             p.created_at,
             p.updated_at,
             'A'

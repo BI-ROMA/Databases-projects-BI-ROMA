@@ -1,8 +1,11 @@
 /*==================================================================================================
   dbo.sp_Update_DimBranches
   Origen  : DW_PRT.goal.branches (sedes), solo company_id = 19 y status = 'A'
-  Requiere: DimUbigeos (sin dato -> Id 0)
+  Requiere: DimUbigeos (sin dato -> Id 0) y DimWarehouses
   Fila 0  : 'SIN SEDE'
+  Almacen : IdWarehouse = almacen principal de la sede (codigo que termina en PR1 y nombre corto
+            'ALMACEN <SEDE>'). Lo usan los hechos de ventas cuando el pedido no trae almacen.
+            Solo se llena si esta en NULL, asi que respeta lo corregido a mano.
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimBranches]
@@ -56,9 +59,9 @@ BEGIN
         BEGIN
             SET IDENTITY_INSERT dbo.DimBranches ON;
             INSERT INTO dbo.DimBranches (
-                IdBranch, BranchCode, BranchName, IdUbigeo, IsActive)
+                IdBranch, BranchCode, BranchName, IdUbigeo, IsActive, IdWarehouse)
             VALUES (
-                0, '-', 'SIN SEDE', 0, 'A');
+                0, '-', 'SIN SEDE', 0, 'A', 0);
             SET IDENTITY_INSERT dbo.DimBranches OFF;
         END
 
@@ -101,6 +104,24 @@ BEGIN
         WHERE d.IdBranch <> 0
           AND (d.IsActive IS NULL OR d.IsActive <> 'I')
           AND NOT EXISTS (SELECT 1 FROM #GoalBranches s WHERE s.BranchCode = d.BranchCode);
+
+        ----------------------------------------------------------------------------------------
+        -- PASO 6: almacen principal de la sede, solo donde esta en NULL (respeta lo manual)
+        ----------------------------------------------------------------------------------------
+        UPDATE d
+            SET d.IdWarehouse = CASE WHEN d.IdBranch = 0 THEN 0 ELSE w.IdWarehouse END
+        FROM dbo.DimBranches d
+        OUTER APPLY (
+            SELECT TOP (1) x.IdWarehouse
+            FROM dbo.DimWarehouses x
+            WHERE x.WarehouseCode LIKE '%PR1'
+              AND x.Active = 'A'
+              AND x.WarehouseNameShort COLLATE Latin1_General_CI_AI
+                  = ('ALMACEN ' + d.BranchName) COLLATE Latin1_General_CI_AI
+            ORDER BY x.IdWarehouse
+        ) w
+        WHERE d.IdWarehouse IS NULL
+          AND (d.IdBranch = 0 OR w.IdWarehouse IS NOT NULL);
 
         COMMIT TRANSACTION;
 

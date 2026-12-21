@@ -77,7 +77,8 @@ BEGIN
         (14, 'sp_Update_DimPortfolios',       0),  -- requiere DimTeams + DimChannels + DimSellers
         (15, 'sp_Update_DimHistoryPortfolios',0),  -- requiere DimPortfolios + DimTeams
         (16, 'sp_Update_DimBusinessType',     0),
-        (17, 'sp_Update_DimCustomers',        0);  -- requiere DimBusinessType
+        (17, 'sp_Update_DimCustomers',        0),  -- requiere DimBusinessType
+        (18, 'sp_Update_DimPromotions',       0);  -- DimOrders y DimDocuments se cargan con su hecho, por periodo
 
     SELECT @Total = COUNT(*) FROM @Plan;
 

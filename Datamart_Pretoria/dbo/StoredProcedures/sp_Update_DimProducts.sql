@@ -11,6 +11,8 @@
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
   Sin origen en Goal (quedan NULL): RetailPrice, WholeMarginPercent, RetailMarginPercent.
   Manual  : UME (default 0; este SP no la toca)
+  Fila 0  : 'SIN PRODUCTO' (la identidad empieza en 1; la fila 0 se crea con IDENTITY_INSERT para que
+            los hechos de ventas tengan donde poner un producto que no cruza)
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimProducts]
 AS
@@ -95,6 +97,20 @@ BEGIN
         BEGIN TRANSACTION;
 
         ----------------------------------------------------------------------------------------
+        -- PASO 1b: fila 0 = sin dato
+        ----------------------------------------------------------------------------------------
+        IF NOT EXISTS (SELECT 1 FROM dbo.DimProducts WHERE IdProduct = 0)
+        BEGIN
+            SET IDENTITY_INSERT dbo.DimProducts ON;
+            INSERT INTO dbo.DimProducts (
+                IdProduct, ProductCode, ProductName, IdClassification, IdSupplier, IdBrand, Promotion,
+                UnitMin, Weight, UME, IsActive)
+            VALUES (
+                0, '-', 'SIN PRODUCTO', 0, 0, 0, 'N', 'PZA', 0, 0, 'A');
+            SET IDENTITY_INSERT dbo.DimProducts OFF;
+        END
+
+        ----------------------------------------------------------------------------------------
         -- PASO 2: insertar productos nuevos
         ----------------------------------------------------------------------------------------
         INSERT INTO dbo.DimProducts (
@@ -145,7 +161,8 @@ BEGIN
         UPDATE d
             SET d.IsActive = 'I'
         FROM dbo.DimProducts d
-        WHERE (d.IsActive IS NULL OR d.IsActive <> 'I')
+        WHERE d.IdProduct <> 0
+          AND (d.IsActive IS NULL OR d.IsActive <> 'I')
           AND NOT EXISTS (SELECT 1 FROM #GoalProducts s WHERE s.ProductCode = d.ProductCode);
 
         COMMIT TRANSACTION;

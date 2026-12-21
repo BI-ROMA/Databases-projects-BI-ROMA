@@ -5,12 +5,17 @@ CREATE TABLE [dbo].[DimBranches] (
     [IdUbigeo]   SMALLINT      NOT NULL,
     [CreateDate] DATETIME      NULL,
     [UpdateDate] DATETIME      NULL,
-    [IsActive]   CHAR (1)      NULL
+    [IsActive]   CHAR (1)      NULL,
+    [IdWarehouse] SMALLINT     NULL
 );
 GO
 
 ALTER TABLE [dbo].[DimBranches]
     ADD CONSTRAINT [FK_DimBranches_DimUbigeos] FOREIGN KEY ([IdUbigeo]) REFERENCES [dbo].[DimUbigeos] ([IdUbigeo]);
+GO
+
+ALTER TABLE [dbo].[DimBranches]
+    ADD CONSTRAINT [FK_DimBranches_DimWarehouses] FOREIGN KEY ([IdWarehouse]) REFERENCES [dbo].[DimWarehouses] ([IdWarehouse]);
 GO
 
 ALTER TABLE [dbo].[DimBranches]
