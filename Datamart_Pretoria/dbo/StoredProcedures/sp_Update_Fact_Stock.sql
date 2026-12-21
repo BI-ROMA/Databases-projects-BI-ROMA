@@ -3,6 +3,8 @@
   Origen  : DW_PRT.dw.Stock (foto diaria del stock)
   Requiere: DimDates con la fecha, DimWarehouses y DimProducts ya cargadas
   Reglas  : solo almacenes y productos activos (el stock de productos inactivos no se carga).
+  Piezas  : UnitMinStock con 2 decimales, cortado hacia abajo (Goal trae fracciones de pieza; en
+            Roma es entero). Valorizado, peso y UME salen de ese mismo valor.
   Uso     : EXEC dbo.sp_Update_Fact_Stock;                       -- hoy
             EXEC dbo.sp_Update_Fact_Stock @DateKey = 20261218;   -- otro dia
             Reprocesar un dia pasado usa las dimensiones de HOY: lo que se desactivo despues
@@ -53,11 +55,11 @@ BEGIN
             CONVERT(decimal(18, 4), ISNULL(a.UnitMaxCost, 0) * a.UnitMaxStock),
             a.UnitMaxCommitted,
             ISNULL(a.UnitMinCost, 0),
-            CONVERT(int, a.UnitMinStock),
-            CONVERT(decimal(18, 4), ISNULL(a.UnitMinCost, 0) * a.UnitMinStock),
+            s.UnitMinStock,
+            CONVERT(decimal(18, 4), ISNULL(a.UnitMinCost, 0) * s.UnitMinStock),
             a.UnitMinCommitted,
-            CONVERT(int, a.UnitMinStock) * c.Weight,
-            CONVERT(int, a.UnitMinStock) * c.UME,
+            s.UnitMinStock * c.Weight,
+            s.UnitMinStock * c.UME,
             a.CreateDate,
             a.UpdateDate
         FROM DW_PRT.dw.Stock a
@@ -65,6 +67,7 @@ BEGIN
             ON b.WarehouseCode = a.WarehouseCode COLLATE DATABASE_DEFAULT AND b.Active = 'A'
         INNER JOIN dbo.DimProducts c
             ON c.ProductCode = a.ProductCode COLLATE DATABASE_DEFAULT AND c.IsActive = 'A'
+        CROSS APPLY (VALUES (CONVERT(decimal(18, 2), FLOOR(a.UnitMinStock * 100) / 100))) s (UnitMinStock)
         WHERE a.DateKey = CONVERT(char(8), @DateKey);
 
         COMMIT TRANSACTION;
