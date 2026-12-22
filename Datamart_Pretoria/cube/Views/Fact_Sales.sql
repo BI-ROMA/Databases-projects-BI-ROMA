@@ -19,7 +19,6 @@ SELECT
     f.IdProduct,
     f.IdPromotion,
     f.IdCustomer,
-    f.IdBusinessType,
     f.IdUbigeo,
     f.IdSeller,
     f.IdSupervisor,

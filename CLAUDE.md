@@ -73,6 +73,8 @@ desde Windows PowerShell 5.1, partiendo los archivos por las lineas `GO`.
   Los nombres en espanol los pone el modelo. El cubo (`SSAS PRETORIA`) lo arma el usuario; Claude no lo toca.
   Almacenes: el modelo solo ve los principales (el de cada sede en `DimBranches.IdWarehouse`), tambien en las
   vistas de stock; las tablas guardan todos.
+  El giro (`DimBusinessType`) no tiene vista: va dentro de `cube.DimCustomers`, y los hechos no llevan
+  `IdBusinessType` (en Roma si).
 
 ## Jobs de SQL Agent de Pretoria
 
