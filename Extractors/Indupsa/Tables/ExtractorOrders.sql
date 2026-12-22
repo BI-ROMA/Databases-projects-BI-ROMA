@@ -1,0 +1,40 @@
+CREATE TABLE [Indupsa].[ExtractorOrders] (
+    [SupplierCode]    NVARCHAR (50) NULL,
+    [CompanyCode]     NVARCHAR (50) NULL,
+    [CustomerCodex]   NVARCHAR (50) NULL,
+    [SellerCode]      NVARCHAR (50) NULL,
+    [Origin]          NVARCHAR (50) NULL,
+    [OrderCode]       NVARCHAR (50) NULL,
+    [OrderDate]       NVARCHAR (50) NULL,
+    [OrderStatus]     NVARCHAR (50) NULL,
+    [ReasonCancel]    NVARCHAR (50) NULL,
+    [DocumentType]    NVARCHAR (50) NULL,
+    [DocumentNumber]  NVARCHAR (50) NULL,
+    [DocumentDate]    NVARCHAR (50) NULL,
+    [DocumentStatus]  NVARCHAR (50) NULL,
+    [Item]            NVARCHAR (50) NULL,
+    [ProductCode]     NVARCHAR (50) NULL,
+    [ProductType]     NVARCHAR (50) NULL,
+    [MinUnitQuantity] NVARCHAR (50) NULL,
+    [UnitMin]         NVARCHAR (50) NULL,
+    [MaxUnitQuantity] NVARCHAR (50) NULL,
+    [UnitMax]         NVARCHAR (50) NULL,
+    [SaleWithoutTax]  NVARCHAR (50) NULL,
+    [SaleWithTax]     NVARCHAR (50) NULL,
+    [Discount]        NVARCHAR (50) NULL,
+    [ProccessDate]    NVARCHAR (50) NULL,
+    [ref1]            NVARCHAR (1)  NULL,
+    [ComboCode]       NVARCHAR (1)  NULL,
+    [SellerZone]      NVARCHAR (1)  NULL,
+    [ref4]            NVARCHAR (1)  NULL,
+    [ref5]            NVARCHAR (1)  NULL,
+    [ref6]            NVARCHAR (1)  NULL,
+    [ref7]            NVARCHAR (1)  NULL,
+    [ref8]            NVARCHAR (1)  NULL,
+    [ref9]            NVARCHAR (1)  NULL,
+    [ref10]           NVARCHAR (1)  NULL
+);
+
+
+GO
+

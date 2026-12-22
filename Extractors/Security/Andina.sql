@@ -1,0 +1,6 @@
+CREATE SCHEMA [Andina]
+    AUTHORIZATION [dbo];
+
+
+GO
+

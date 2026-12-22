@@ -1,0 +1,10 @@
+CREATE TABLE [Alicorp].[Extractor_Teams] (
+    [FECHA_ENVIO]    NVARCHAR (50) NULL,
+    [COD_MESA_SO]    NVARCHAR (50) NOT NULL,
+    [MESA_SO]        NVARCHAR (50) NOT NULL,
+    [ESTADO_MESA_SO] NVARCHAR (50) NOT NULL
+);
+
+
+GO
+

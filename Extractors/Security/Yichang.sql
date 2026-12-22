@@ -1,0 +1,6 @@
+CREATE SCHEMA [Yichang]
+    AUTHORIZATION [dbo];
+
+
+GO
+

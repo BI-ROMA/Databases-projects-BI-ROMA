@@ -1,0 +1,6 @@
+CREATE SCHEMA [Romex]
+    AUTHORIZATION [dbo];
+
+
+GO
+

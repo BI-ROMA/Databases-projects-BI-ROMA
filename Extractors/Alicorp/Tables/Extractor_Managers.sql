@@ -1,0 +1,10 @@
+CREATE TABLE [Alicorp].[Extractor_Managers] (
+    [FECHA_ENVIO]         NVARCHAR (50)  NULL,
+    [COD_JEFEVENTA_SO]    NVARCHAR (50)  NOT NULL,
+    [JEFEVENTA_SO]        NVARCHAR (250) NULL,
+    [ESTADO_JEFEVENTA_SO] NVARCHAR (50)  NULL
+);
+
+
+GO
+

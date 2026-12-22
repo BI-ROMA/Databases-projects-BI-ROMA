@@ -1,0 +1,25 @@
+CREATE TABLE [prt_alicorp].[Extractor_Stock] (
+    [FECHA_ENVIO]                NVARCHAR (50)  NULL,
+    [FECHA_INVENTARIO]           NVARCHAR (50)  NULL,
+    [COD_ALMACEN_DIST]           NVARCHAR (50)  NULL,
+    [ALMACEN_DIST]               NVARCHAR (150) NULL,
+    [COD_MATERIAL_DIST]          NVARCHAR (50)  NULL,
+    [MATERIAL_DIST]              NVARCHAR (250) NULL,
+    [COD_EAN_MATERIAL_PROVEEDOR] NVARCHAR (100) NULL,
+    [COD_TIPO_INVENTARIO_DIST]   NVARCHAR (50)  NULL,
+    [TIPO_INVENTARIO_DIST]       NVARCHAR (150) NULL,
+    [INV_CANT_DIST]              NVARCHAR (50)  NULL,
+    [INV_ML_DIST]                NVARCHAR (50)  NULL,
+    [FACTOR_UM]                  NVARCHAR (50)  NULL,
+    [STOCK_CAJAS_DIST]           NVARCHAR (50)  NULL,
+    [STOCK_UNID_MINI]            NVARCHAR (50)  NULL,
+    [COD_BONIFICACION]           NVARCHAR (50)  NULL,
+    [BONIFICACION]               NVARCHAR (50)  NULL,
+    [FECHA_VENCIMIENTO]          NVARCHAR (50)  NULL,
+    [TIPO_VENCIMIENTO]           NVARCHAR (50)  NULL,
+    [NUMERO_LOTE]                NVARCHAR (50)  NULL
+);
+
+
+GO
+

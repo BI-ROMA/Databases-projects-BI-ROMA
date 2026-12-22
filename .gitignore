@@ -8,3 +8,7 @@ obj/
 
 # Ajustes locales de Claude Code (personales, no se comparten)
 .claude/settings.local.json
+
+# Logins de Extractors con contrasena (salieron al importar la base): no se suben
+Extractors/Security/b1_report.sql
+Extractors/Security/rmejia.sql

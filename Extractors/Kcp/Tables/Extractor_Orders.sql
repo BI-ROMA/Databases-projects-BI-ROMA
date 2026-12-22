@@ -1,0 +1,42 @@
+CREATE TABLE [Kcp].[Extractor_Orders] (
+    [FECHA_ENVIO]             NVARCHAR (50)  NULL,
+    [FECHA_PEDIDO_VENTA]      NVARCHAR (50)  NULL,
+    [COD_CLIENTE_SO]          NVARCHAR (50)  NOT NULL,
+    [CLIENTE_SO]              NVARCHAR (150) NULL,
+    [COD_MATERIAL_DIST]       NVARCHAR (50)  NOT NULL,
+    [MATERIAL_DIST]           NVARCHAR (150) NULL,
+    [COD_PEDIDO]              NVARCHAR (50)  NOT NULL,
+    [STATUS_PEDIDO]           NVARCHAR (50)  NOT NULL,
+    [ORIGEN_PEDIDO]           NVARCHAR (50)  NOT NULL,
+    [FECHA_DESPACHO]          NVARCHAR (50)  NULL,
+    [COD_TIPO_VTA_DIST]       NVARCHAR (50)  NOT NULL,
+    [TIPO_VTA_DIST]           NVARCHAR (50)  NOT NULL,
+    [VTA_CANT_DIST]           NVARCHAR (50)  NULL,
+    [VTA_ML_DIST]             NVARCHAR (50)  NULL,
+    [DESCUENTO]               NVARCHAR (50)  NOT NULL,
+    [PRECIO_UNITARIO_ML_DIST] NVARCHAR (50)  NULL,
+    [FACTOR_UM]               NVARCHAR (50)  NULL,
+    [VTA_CAJAS_DIST]          NVARCHAR (50)  NULL,
+    [VTA_UNID_MINI]           NVARCHAR (50)  NULL,
+    [COD_VENDEDOR_SO]         NVARCHAR (50)  NULL,
+    [VENDEDOR_SO]             NVARCHAR (250) NULL,
+    [COD_SUPERVISOR_SO]       NVARCHAR (50)  NOT NULL,
+    [SUPERVISOR_SO]           NVARCHAR (250) NULL,
+    [COD_MESA_SO]             NVARCHAR (50)  NOT NULL,
+    [MESA_SO]                 NVARCHAR (50)  NOT NULL,
+    [COD_RUTA_SO]             NVARCHAR (50)  NOT NULL,
+    [RUTA_SO]                 NVARCHAR (50)  NOT NULL,
+    [COD_ZONA_SO]             NVARCHAR (50)  NULL,
+    [ZONA_SO]                 NVARCHAR (50)  NULL,
+    [COD_DIAVISITA_SO]        NVARCHAR (50)  NOT NULL,
+    [DIAVISITA_SO]            NVARCHAR (50)  NOT NULL,
+    [COD_BONIFICACION]        NVARCHAR (50)  NOT NULL,
+    [BONIFICACION]            NVARCHAR (50)  NOT NULL,
+    [INDICADOR_COMBO]         NVARCHAR (50)  NOT NULL,
+    [CONDICION_COMPRA]        NVARCHAR (50)  NOT NULL,
+    [LISTA_PRECIO]            NVARCHAR (50)  NULL
+);
+
+
+GO
+

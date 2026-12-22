@@ -1,0 +1,21 @@
+CREATE TABLE [prt_alicorp].[Extractor_Products] (
+    [FECHA_ENVIO]                NVARCHAR (50)  NULL,
+    [COD_MATERIAL_DIST]          NVARCHAR (50)  NULL,
+    [MATERIAL_DIST]              NVARCHAR (250) NULL,
+    [COD_CATEGORIA_DIST]         NVARCHAR (50)  NULL,
+    [CATEGORIA_DIST]             NVARCHAR (150) NULL,
+    [COD_PRESENTACION]           NVARCHAR (50)  NULL,
+    [PRESENTACION_DIST]          NVARCHAR (50)  NULL,
+    [COD_MARCA_DIST]             NVARCHAR (50)  NULL,
+    [MARCA_DIST]                 NVARCHAR (100) NULL,
+    [COD_MATERIAL_PROVEEDOR]     NVARCHAR (250) NULL,
+    [MATERIAL_PROVEEDOR]         NVARCHAR (250) NULL,
+    [COD_EAN_MATERIAL_PROVEEDOR] NVARCHAR (50)  NULL,
+    [COD_LINEA_DIST]             NVARCHAR (50)  NULL,
+    [LINEA_DIST]                 NVARCHAR (50)  NULL,
+    [ESTADO_MATERIAL_DIST]       NVARCHAR (50)  NULL
+);
+
+
+GO
+

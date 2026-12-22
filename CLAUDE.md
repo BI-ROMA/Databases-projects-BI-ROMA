@@ -3,17 +3,20 @@
 Proyectos de base de datos del area de BI: SQL Server 2022, proyectos SDK (Microsoft.Build.Sql),
 publicados en el servidor **RBI**. Se trabaja en espanol con el usuario.
 
-| Carpeta | Base en RBI | Que es |
+| Carpeta | Base (en RBI salvo que se diga otro servidor) | Que es |
 |---|---|---|
 | `DW_SR3` | DW_SR3 | Copia de SAP (esquema `sap`) y tablas intermedias (`dw`) |
 | `Datamart_Roma` | Datamart_Roma | Datamart de Roma; lee DW_SR3 |
 | `DW_PRT` | DW_PRT | Copia de Goal que carga Airbyte (esquema `goal`) y tablas intermedias (`dw`: Orders, Sales, Stock) |
 | `Datamart_Pretoria` | Datamart_Pretoria | Datamart de Pretoria; lee DW_PRT (referencia de proyecto) |
+| `Extractors` | Extractors, en el servidor 192.168.2.53 | Tablas que se envian a cada proveedor, un esquema por proveedor. Los de Roma leen `BI.Datamart_Roma`; los de Pretoria (`prt_<proveedor>`, hoy `prt_alicorp`) leen `BI.Datamart_Pretoria` |
 | `tools` | - | Scripts de PowerShell para compilar, comparar y desplegar (ver abajo) |
 
 **Alcance de Claude: solo `DW_PRT`, `Datamart_Pretoria` y `tools`.** `DW_SR3` y `Datamart_Roma` se leen
 como referencia, pero no se cambian: ni sus archivos, ni sus bases, objetos o jobs en RBI (regla del usuario).
 Tampoco se tocan Datamart_Valeca ni DW_VAL, que estan en RBI y no son de este repositorio.
+`Extractors` tampoco: el esquema `prt_alicorp` lo creo Claude con un permiso puntual del usuario (2026-12-21);
+cualquier otro cambio en esa carpeta o en esa base necesita permiso de nuevo. Su horario lo maneja el usuario.
 
 Pretoria copia la arquitectura y los nombres de Roma. Antes de crear algo en Pretoria, mirar como
 lo resuelve Roma y hacerlo igual, salvo que el usuario decida otra cosa.
@@ -42,6 +45,8 @@ lo resuelve Roma y hacerlo igual, salvo que el usuario decida otra cosa.
 
 Acceso a RBI: autenticacion de Windows. No hay sqlcmd ni sqlpackage; todo va por System.Data.SqlClient
 desde Windows PowerShell 5.1, partiendo los archivos por las lineas `GO`.
+El servidor de Extractors (192.168.2.53) no esta en el dominio: se entra con un login SQL que el usuario guarda
+cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clixml ...`) y se pasa con `-Credential`.
 
 ## Convenciones
 
@@ -94,9 +99,9 @@ Los jobs de Roma (`DW_SR3 Tables ...`, `ROMA Fact ...`) y de Valeca no se tocan.
 ## tools
 
 - `Build-Project.ps1 [-Projects ...]`: compila en una copia fuera de OneDrive.
-- `Compare-Project.ps1 [-Projects ...] [-Server RBI]`: compara proyecto contra servidor; solo lee.
+- `Compare-Project.ps1 [-Projects ...] [-Server RBI] [-Credential ...]`: compara proyecto contra servidor; solo lee.
   Compara columnas de tablas (y su orden) y el texto de SP, triggers, funciones y vistas; no compara indices ni restricciones.
-- `RbiTools.psm1`: `Connect-Rbi`, `Invoke-Sql`, `Get-SqlValue`, `Get-SqlTable`, `Show-Query`, `Invoke-SqlFile`,
+- `RbiTools.psm1`: `New-RbiConnection`, `Connect-Rbi` (con `-Server` y `-Credential` para otro servidor), `Invoke-Sql`, `Get-SqlValue`, `Get-SqlTable`, `Show-Query`, `Invoke-SqlFile`,
   `Undo-OpenTransaction`, `Get-PretoriaJobs`, `Get-RunningJobCount`, `Wait-JobWindow`, `Start-JobAndWait`.
   El ejemplo de uso esta al inicio del archivo.
 

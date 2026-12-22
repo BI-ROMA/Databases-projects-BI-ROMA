@@ -1,0 +1,35 @@
+CREATE TABLE [prt_alicorp].[Extractor_Customers] (
+    [FECHA_ENVIO]             NVARCHAR (30)  NULL,
+    [COD_CLIENTE_SO]          NVARCHAR (50)  NULL,
+    [CLIENTE_SO]              NVARCHAR (250) NULL,
+    [COMERCIAL_CLIENTE_SO]    NVARCHAR (250) NULL,
+    [COD_TIPO_IDENTIFICACION] NVARCHAR (50)  NULL,
+    [TIPO_IDENTIFICACION]     NVARCHAR (100) NULL,
+    [NRO_IDENTIFICACION]      NVARCHAR (50)  NULL,
+    [COD_CANAL_SO]            NVARCHAR (50)  NULL,
+    [CANAL_SO]                NVARCHAR (100) NULL,
+    [COD_SUBCANAL_SO]         NVARCHAR (50)  NULL,
+    [SUBCANAL_SO]             NVARCHAR (50)  NULL,
+    [COD_GIRO_NEGOCIO]        NVARCHAR (50)  NULL,
+    [GIRO_NEGOCIO]            NVARCHAR (100) NULL,
+    [COD_PAIS]                NVARCHAR (50)  NULL,
+    [PAIS]                    NVARCHAR (50)  NULL,
+    [COD_DEPARTAMENTO]        NVARCHAR (50)  NULL,
+    [DEPARTAMENTO]            NVARCHAR (150) NULL,
+    [COD_PROVINCIA]           NVARCHAR (50)  NULL,
+    [PROVINCIA]               NVARCHAR (100) NULL,
+    [COD_DISTRITO]            NVARCHAR (50)  NULL,
+    [DISTRITO]                NVARCHAR (100) NULL,
+    [DIRECCION]               NVARCHAR (250) NULL,
+    [ESTADO_CLIENTE_SO]       NVARCHAR (50)  NULL,
+    [LATITUD]                 NVARCHAR (50)  NULL,
+    [LONGITUD]                NVARCHAR (50)  NULL,
+    [TELEFONO_CLIENTE]        NVARCHAR (50)  NULL,
+    [CORREO_CLIENTE]          NVARCHAR (50)  NULL,
+    [COD_TRANSPORTISTA]       NVARCHAR (50)  NULL,
+    [TRANSPORTISTA]           NVARCHAR (50)  NULL
+);
+
+
+GO
+

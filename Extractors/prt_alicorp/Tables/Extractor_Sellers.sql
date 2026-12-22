@@ -1,0 +1,14 @@
+CREATE TABLE [prt_alicorp].[Extractor_Sellers] (
+    [FECHA_ENVIO]        NVARCHAR (50)  NULL,
+    [COD_VENDEDOR_SO]    NVARCHAR (50)  NULL,
+    [VENDEDOR_SO]        NVARCHAR (150) NULL,
+    [DNI_VENDEDOR_SO]    NVARCHAR (50)  NULL,
+    [COD_FFVV_SO]        NVARCHAR (50)  NULL,
+    [FFVV_SO]            NVARCHAR (100) NULL,
+    [ESTADO_VENDEDOR_SO] NVARCHAR (50)  NULL,
+    [TELEFONO_VENDEDOR]  NVARCHAR (50)  NULL
+);
+
+
+GO
+

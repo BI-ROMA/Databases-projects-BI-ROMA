@@ -1,0 +1,6 @@
+CREATE SCHEMA [Indupsa]
+    AUTHORIZATION [dbo];
+
+
+GO
+

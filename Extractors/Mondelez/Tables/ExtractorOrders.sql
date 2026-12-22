@@ -1,0 +1,40 @@
+CREATE TABLE [Mondelez].[ExtractorOrders] (
+    [CodigoProveedor]              VARCHAR (5)  NOT NULL,
+    [CodigoDistribuidor]           VARCHAR (9)  NOT NULL,
+    [CodigoCliente]                VARCHAR (20) NOT NULL,
+    [CodigoVendedor]               SMALLINT     NOT NULL,
+    [Origen]                       VARCHAR (14) NOT NULL,
+    [CodigoPedido]                 INT          NULL,
+    [FechaPedido]                  DATE         NOT NULL,
+    [EstatusPedido]                VARCHAR (4)  NOT NULL,
+    [MotivoCancelacion]            VARCHAR (1)  NOT NULL,
+    [TipoDocumento]                CHAR (2)     NULL,
+    [Documento]                    VARCHAR (30) NOT NULL,
+    [FechaDocumento]               DATE         NOT NULL,
+    [EstatusDocumento]             VARCHAR (4)  NOT NULL,
+    [NumeroItem]                   SMALLINT     NOT NULL,
+    [CodigoProducto]               VARCHAR (20) NOT NULL,
+    [TipoProducto]                 VARCHAR (1)  NOT NULL,
+    [CantidadUnidadMinima]         VARCHAR (50) NULL,
+    [TipoUnidadMinima]             CHAR (3)     NULL,
+    [CantidadUnidadMaxima]         VARCHAR (50) NULL,
+    [TipoUnidadMaxima]             CHAR (3)     NULL,
+    [ImportePedidoNetoSinImpuesto] VARCHAR (50) NULL,
+    [ImportePedidoNetoConImpuesto] VARCHAR (50) NULL,
+    [Descuento]                    VARCHAR (50) NULL,
+    [FechaProceso]                 VARCHAR (30) NULL,
+    [ref1]                         VARCHAR (1)  NOT NULL,
+    [ref2]                         VARCHAR (1)  NOT NULL,
+    [ref3]                         VARCHAR (1)  NOT NULL,
+    [ref4]                         VARCHAR (1)  NOT NULL,
+    [ref5]                         VARCHAR (1)  NOT NULL,
+    [ref6]                         VARCHAR (1)  NOT NULL,
+    [ref7]                         VARCHAR (1)  NOT NULL,
+    [ref8]                         VARCHAR (1)  NOT NULL,
+    [ref9]                         VARCHAR (1)  NOT NULL,
+    [ref10]                        VARCHAR (1)  NOT NULL
+);
+
+
+GO
+

@@ -1,0 +1,6 @@
+CREATE SCHEMA [Kcp]
+    AUTHORIZATION [dbo];
+
+
+GO
+

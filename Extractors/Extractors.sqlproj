@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build">
+  <Sdk Name="Microsoft.Build.Sql" Version="2.3.0" />
+  <PropertyGroup>
+    <Name>Extractors</Name>
+    <ProjectGuid>{C1D96C0F-5C77-465C-A3F6-31CC5A222FA4}</ProjectGuid>
+    <DSP>Microsoft.Data.Tools.Schema.Sql.Sql160DatabaseSchemaProvider</DSP>
+    <ModelCollation>1033, CI</ModelCollation>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include=".vscode\tasks.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Logins del servidor con contrasena: no se compilan ni se suben a git (ver .gitignore) -->
+    <Build Remove="Security\b1_report.sql" />
+    <Build Remove="Security\rmejia.sql" />
+    <None Include="Security\b1_report.sql" />
+    <None Include="Security\rmejia.sql" />
+    <!-- Sus usuarios y rol dependen de esos logins: se versionan pero no se compilan -->
+    <Build Remove="Security\b1_report_1.sql" />
+    <Build Remove="Security\rmejia_1.sql" />
+    <Build Remove="Security\db_datareader for b1_report.sql" />
+    <None Include="Security\b1_report_1.sql" />
+    <None Include="Security\rmejia_1.sql" />
+    <None Include="Security\db_datareader for b1_report.sql" />
+  </ItemGroup>
+  <Target Name="BeforeBuild">
+    <Delete Files="$(BaseIntermediateOutputPath)\project.assets.json" />
+  </Target>
+</Project>

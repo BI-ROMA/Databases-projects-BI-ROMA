@@ -1,0 +1,6 @@
+CREATE SCHEMA [JyJ]
+    AUTHORIZATION [dbo];
+
+
+GO
+

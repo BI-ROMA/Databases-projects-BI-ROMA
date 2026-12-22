@@ -4,6 +4,12 @@ RbiTools: funciones para trabajar contra el servidor RBI desde PowerShell 5.1.
 No hay sqlcmd ni sqlpackage en la maquina: todo va por System.Data.SqlClient con
 autenticacion de Windows. Los archivos .sql se parten en lotes por las lineas GO.
 
+Para un servidor fuera del dominio (Extractors, 192.168.2.53) se usa un login SQL con
+-Credential. El usuario guarda la credencial una vez, cifrada con su usuario de Windows:
+    Get-Credential | Export-Clixml "$env:USERPROFILE\extractors-sql.cred"
+y los scripts la leen:
+    Connect-Rbi -Server 192.168.2.53 -Database Extractors -Credential (Import-Clixml "$env:USERPROFILE\extractors-sql.cred")
+
 Uso tipico en un script de despliegue:
 
     Import-Module "$PSScriptRoot\..\tools\RbiTools.psm1" -Force
@@ -25,20 +31,46 @@ Todas las funciones usan la conexion abierta por Connect-Rbi, salvo que se pase 
 
 $script:Cn = $null
 
+function New-RbiConnection {
+    <#
+    Crea (sin abrir) una SqlConnection. Sin -Credential: autenticacion de Windows.
+    Con -Credential: login SQL; la contrasena va como SqlCredential, nunca en el texto de conexion.
+    Tambien la usa Compare-Project.ps1.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$Server,
+        [Parameter(Mandatory)][string]$Database,
+        [string]$AppName = 'RbiTools',
+        [int]$ConnectTimeout = 8,
+        [System.Management.Automation.PSCredential]$Credential
+    )
+    $base = "Server=$Server;Database=$Database;Connect Timeout=$ConnectTimeout;Application Name=$AppName"
+    if (-not $Credential) {
+        return New-Object System.Data.SqlClient.SqlConnection "$base;Integrated Security=SSPI"
+    }
+    $secret = $Credential.Password.Copy()
+    $secret.MakeReadOnly()
+    $cn = New-Object System.Data.SqlClient.SqlConnection $base
+    $cn.Credential = New-Object System.Data.SqlClient.SqlCredential ($Credential.UserName.TrimStart('\'), $secret)
+    $cn
+}
+
 function Connect-Rbi {
     <#
     Abre la conexion por defecto del modulo. Los mensajes PRINT y RAISERROR de nivel bajo
     se muestran con el prefijo "   | ". Con -PassThru devuelve la conexion.
+    Sin -Credential usa autenticacion de Windows; con -Credential, un login SQL.
     #>
     param(
         [Parameter(Mandatory)][string]$Database,
         [string]$Server = 'RBI',
         [string]$AppName = 'RbiTools',
         [int]$ConnectTimeout = 8,
+        [System.Management.Automation.PSCredential]$Credential,
         [switch]$PassThru
     )
     if ($script:Cn) { Disconnect-Rbi }
-    $cn = New-Object System.Data.SqlClient.SqlConnection "Server=$Server;Database=$Database;Integrated Security=SSPI;Connect Timeout=$ConnectTimeout;Application Name=$AppName"
+    $cn = New-RbiConnection -Server $Server -Database $Database -AppName $AppName -ConnectTimeout $ConnectTimeout -Credential $Credential
     $cn.add_InfoMessage({ param($s, $e) Write-Host ('   | ' + $e.Message) })
     $cn.Open()
     $script:Cn = $cn
@@ -197,5 +229,5 @@ FROM $hist AND h.instance_id > $last ORDER BY h.instance_id
     if ($ok -ne 1) { throw "El job $Name fallo." }
 }
 
-Export-ModuleMember -Function Connect-Rbi, Disconnect-Rbi, Invoke-Sql, Get-SqlValue, Get-SqlTable, Show-Query,
+Export-ModuleMember -Function New-RbiConnection, Connect-Rbi, Disconnect-Rbi, Invoke-Sql, Get-SqlValue, Get-SqlTable, Show-Query,
     Invoke-SqlFile, Undo-OpenTransaction, Get-PretoriaJobs, Get-RunningJobCount, Wait-JobWindow, Start-JobAndWait

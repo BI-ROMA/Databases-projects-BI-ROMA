@@ -1,0 +1,12 @@
+CREATE TABLE [Romex].[Extractor_Supervisors] (
+    [FECHA_ENVIO]          NVARCHAR (50)  NULL,
+    [COD_SUPERVISOR_SO]    NVARCHAR (50)  NOT NULL,
+    [SUPERVISOR_SO]        NVARCHAR (150) NULL,
+    [COD_JEFE_VENTA]       NVARCHAR (50)  NOT NULL,
+    [JEFE_VENTA]           NVARCHAR (150) NULL,
+    [ESTADO_SUPERVISOR_SO] NVARCHAR (50)  NULL
+);
+
+
+GO
+
