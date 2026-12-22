@@ -1,6 +1,7 @@
 /*==================================================================================================
   cube.DimClassifications: vista del cubo tabular de Pretoria
-  Muestra: La clasificacion de productos y sus niveles (Line > Category > Family > Content).
+  Muestra: La clase del producto (ClassCode / ClassName, la clasificacion que tiene asignada) y sus
+           niveles (Line > Category > Family > Content).
   Lee de : dbo.DimClassifications
   Llave  : IdClassification
   Reglas : conserva la fila 0 ('SIN ...'), porque los hechos apuntan a ella. Sin fechas de carga.
@@ -9,8 +10,8 @@ CREATE VIEW [cube].[DimClassifications]
 AS
 SELECT
     c.IdClassification,
-    c.ClassificationCode,
-    c.ClassificationName,
+    c.ClassCode,
+    c.ClassName,
     c.Code_Line,
     c.Name_Line,
     c.Code_Category,

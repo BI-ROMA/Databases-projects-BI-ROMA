@@ -1,7 +1,7 @@
 CREATE TABLE [dbo].[DimClassifications] (
     [IdClassification]    SMALLINT      IDENTITY (0, 1) NOT NULL,
-    [ClassificationCode]  VARCHAR (50)  NOT NULL,
-    [ClassificationName]  VARCHAR (100) NULL,
+    [ClassCode]           VARCHAR (50)  NOT NULL,
+    [ClassName]           VARCHAR (100) NULL,
     [ClassificationLevel] TINYINT       NULL,
     [Code_Line]           VARCHAR (50)  NULL,
     [Name_Line]           VARCHAR (100) NULL,
@@ -17,8 +17,8 @@ CREATE TABLE [dbo].[DimClassifications] (
 );
 GO
 
-CREATE UNIQUE NONCLUSTERED INDEX [PK_DimClassifications_ClassificationCode]
-    ON [dbo].[DimClassifications]([ClassificationCode] ASC);
+CREATE UNIQUE NONCLUSTERED INDEX [PK_DimClassifications_ClassCode]
+    ON [dbo].[DimClassifications]([ClassCode] ASC);
 GO
 
 ALTER TABLE [dbo].[DimClassifications]

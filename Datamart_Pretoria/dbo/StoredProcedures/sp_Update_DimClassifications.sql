@@ -5,7 +5,9 @@
            y status = 'A'), con sus niveles en columnas:
                nivel 1 = Line, nivel 2 = Category, nivel 3 = Family, nivel 4 = Content
            Un nivel que la clasificacion no alcanza queda como 'SIN <NIVEL>'.
-  Fila 0 : 'SIN CLASIFICACION'
+  Clase  : ClassCode / ClassName = la clasificacion asignada al producto (hoy siempre de nivel 4,
+           igual a Content).
+  Fila 0 : 'SIN CLASE'
   Fechas : CreateDate y UpdateDate son created_at y updated_at de Goal
   Nota   : el nivel se cuenta desde la raiz siguiendo parent_id, no se lee de la columna level.
            Un ancestro inactivo se conserva solo para dar nombre a su nivel: si se quitara, sus
@@ -66,8 +68,8 @@ BEGIN
 
         DROP TABLE IF EXISTS #GoalClassifications;
         CREATE TABLE #GoalClassifications (
-            ClassificationCode  varchar(50)  COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
-            ClassificationName  varchar(100) COLLATE DATABASE_DEFAULT NULL,
+            ClassCode           varchar(50)  COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
+            ClassName           varchar(100) COLLATE DATABASE_DEFAULT NULL,
             ClassificationLevel tinyint      NOT NULL,
             Code_Line           varchar(50)  COLLATE DATABASE_DEFAULT NOT NULL,
             Name_Line           varchar(100) COLLATE DATABASE_DEFAULT NOT NULL,
@@ -83,7 +85,7 @@ BEGIN
         );
 
         INSERT INTO #GoalClassifications (
-            ClassificationCode, ClassificationName, ClassificationLevel,
+            ClassCode, ClassName, ClassificationLevel,
             Code_Line, Name_Line, Code_Category, Name_Category,
             Code_Family, Name_Family, Code_Content, Name_Content, CreateDate, UpdateDate, IsActive)
         SELECT
@@ -125,11 +127,11 @@ BEGIN
         BEGIN
             SET IDENTITY_INSERT dbo.DimClassifications ON;
             INSERT INTO dbo.DimClassifications (
-                IdClassification, ClassificationCode, ClassificationName, ClassificationLevel,
+                IdClassification, ClassCode, ClassName, ClassificationLevel,
                 Code_Line, Name_Line, Code_Category, Name_Category,
                 Code_Family, Name_Family, Code_Content, Name_Content, IsActive)
             VALUES (
-                0, '-', 'SIN CLASIFICACION', 0,
+                0, '-', 'SIN CLASE', 0,
                 'SIN LINEA', 'SIN LINEA', 'SIN CATEGORIA', 'SIN CATEGORIA',
                 'SIN FAMILIA', 'SIN FAMILIA', 'SIN CONTENIDO', 'SIN CONTENIDO', 'A');
             SET IDENTITY_INSERT dbo.DimClassifications OFF;
@@ -139,24 +141,24 @@ BEGIN
         -- PASO 4: insertar clasificaciones nuevas
         ----------------------------------------------------------------------------------------
         INSERT INTO dbo.DimClassifications (
-            ClassificationCode, ClassificationName, ClassificationLevel,
+            ClassCode, ClassName, ClassificationLevel,
             Code_Line, Name_Line, Code_Category, Name_Category,
             Code_Family, Name_Family, Code_Content, Name_Content, CreateDate, UpdateDate, IsActive)
         SELECT
-            s.ClassificationCode, s.ClassificationName, s.ClassificationLevel,
+            s.ClassCode, s.ClassName, s.ClassificationLevel,
             s.Code_Line, s.Name_Line, s.Code_Category, s.Name_Category,
             s.Code_Family, s.Name_Family, s.Code_Content, s.Name_Content, s.CreateDate, s.UpdateDate, s.IsActive
         FROM #GoalClassifications s
         WHERE NOT EXISTS (
             SELECT 1 FROM dbo.DimClassifications d
-            WHERE d.ClassificationCode = s.ClassificationCode
+            WHERE d.ClassCode = s.ClassCode
         );
 
         ----------------------------------------------------------------------------------------
         -- PASO 5: actualizar solo las filas que cambiaron (INTERSECT trata NULL = NULL)
         ----------------------------------------------------------------------------------------
         UPDATE d
-            SET d.ClassificationName  = s.ClassificationName,
+            SET d.ClassName           = s.ClassName,
                 d.ClassificationLevel = s.ClassificationLevel,
                 d.Code_Line           = s.Code_Line,
                 d.Name_Line           = s.Name_Line,
@@ -170,13 +172,13 @@ BEGIN
                 d.UpdateDate          = s.UpdateDate,
                 d.IsActive            = s.IsActive
         FROM dbo.DimClassifications d
-        INNER JOIN #GoalClassifications s ON s.ClassificationCode = d.ClassificationCode
+        INNER JOIN #GoalClassifications s ON s.ClassCode = d.ClassCode
         WHERE NOT EXISTS (
-            SELECT d.ClassificationName, d.ClassificationLevel, d.Code_Line, d.Name_Line,
+            SELECT d.ClassName, d.ClassificationLevel, d.Code_Line, d.Name_Line,
                    d.Code_Category, d.Name_Category, d.Code_Family, d.Name_Family,
                    d.Code_Content, d.Name_Content, d.CreateDate, d.UpdateDate, d.IsActive
             INTERSECT
-            SELECT s.ClassificationName, s.ClassificationLevel, s.Code_Line, s.Name_Line,
+            SELECT s.ClassName, s.ClassificationLevel, s.Code_Line, s.Name_Line,
                    s.Code_Category, s.Name_Category, s.Code_Family, s.Name_Family,
                    s.Code_Content, s.Name_Content, s.CreateDate, s.UpdateDate, s.IsActive
         );
@@ -189,7 +191,7 @@ BEGIN
         FROM dbo.DimClassifications d
         WHERE d.IdClassification <> 0
           AND (d.IsActive IS NULL OR d.IsActive <> 'I')
-          AND NOT EXISTS (SELECT 1 FROM #GoalClassifications s WHERE s.ClassificationCode = d.ClassificationCode);
+          AND NOT EXISTS (SELECT 1 FROM #GoalClassifications s WHERE s.ClassCode = d.ClassCode);
 
         COMMIT TRANSACTION;
 

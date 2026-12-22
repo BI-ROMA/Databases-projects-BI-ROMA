@@ -89,7 +89,7 @@ BEGIN
         LEFT JOIN DW_PRT.goal.product_clasifications c
             ON c.id = p.product_clasification_id AND c.company_id = @CompanyId AND c.status = 'A'
         LEFT JOIN dbo.DimClassifications dc
-            ON dc.ClassificationCode = TRIM(c.code) COLLATE DATABASE_DEFAULT
+            ON dc.ClassCode = TRIM(c.code) COLLATE DATABASE_DEFAULT
         LEFT JOIN DW_PRT.goal.brands b
             ON b.id = p.brand_id AND b.company_id = @CompanyId AND b.status = 'A'
         LEFT JOIN dbo.DimBrands db
