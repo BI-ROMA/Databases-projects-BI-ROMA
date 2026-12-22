@@ -70,9 +70,12 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   Si la tabla `dw` no tiene datos del periodo, el SP avisa con RAISERROR de nivel 10 y no borra nada.
 - Cuotas (`Fact_Goals`): la cuota del mes por sede y proveedor (y linea, si hace falta) se carga a mano en
   `DW_PRT.dw.Goals` desde el archivo del area comercial; los codigos del archivo se cruzan por nombre con los
-  de Goal. `sp_Update_Fact_Goals @Period` la reparte por cartera y clase segun la venta sin IGV del mes anterior
-  (si no hay, la del mismo mes); la cuota de un proveedor sin venta en su sede va por la venta total de la sede,
-  con la clase 0. No va en ningun job. `cube.Fact_Goals` solo expone `GoalxLine` (sin `GoalTotal` ni `SaleFactor`).
+  de Goal. `sp_Update_Fact_Goals @Period` la reparte por cartera y producto segun la venta sin IGV del mes anterior
+  (si no hay, la del mismo mes); la cuota de un proveedor sin venta en su sede va por la venta total de la sede
+  y la mezcla de productos del proveedor en las otras sedes (producto 0 solo si no vendio en ninguna). No va en
+  ningun job. `cube.Fact_Goals` solo expone `GoalxLine` (sin `GoalTotal` ni `SaleFactor`). La cuota no tiene
+  unidad: por unidad se analiza con la del producto (`cube.DimProducts`); `DimUnits` es la unidad de la linea
+  de venta o pedido.
 - Lecturas de Goal (esquema `goal`): `company_id = 19` (`DECLARE @CompanyId bigint = 19`), `status = 'A'`
   y `deleted_at IS NULL` en las tablas que tienen esas columnas.
 - `CreateDate` y `UpdateDate` son DATETIME y, si el dato viene de Goal, salen de `created_at` y `updated_at`.

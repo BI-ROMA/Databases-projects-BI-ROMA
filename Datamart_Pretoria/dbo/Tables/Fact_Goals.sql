@@ -8,6 +8,7 @@ CREATE TABLE [dbo].[Fact_Goals] (
     [IdChannel]        SMALLINT        NOT NULL,
     [IdSupplier]       SMALLINT        NOT NULL,
     [IdClassification] SMALLINT        NOT NULL,
+    [IdProduct]        SMALLINT        NOT NULL,
     [IdSeller]         SMALLINT        NOT NULL,
     [IdSupervisor]     SMALLINT        NOT NULL,
     [IdSalesHead]      SMALLINT        NOT NULL,
@@ -48,6 +49,10 @@ ALTER TABLE [dbo].[Fact_Goals]
 GO
 
 ALTER TABLE [dbo].[Fact_Goals]
+    ADD CONSTRAINT [FK_Fact_Goals_DimProducts] FOREIGN KEY ([IdProduct]) REFERENCES [dbo].[DimProducts] ([IdProduct]);
+GO
+
+ALTER TABLE [dbo].[Fact_Goals]
     ADD CONSTRAINT [FK_Fact_Goals_DimSellers] FOREIGN KEY ([IdSeller]) REFERENCES [dbo].[DimSellers] ([IdSeller]);
 GO
 
@@ -60,5 +65,5 @@ ALTER TABLE [dbo].[Fact_Goals]
 GO
 
 ALTER TABLE [dbo].[Fact_Goals]
-    ADD CONSTRAINT [PK_Fact_Goals] PRIMARY KEY CLUSTERED ([DateKey] ASC, [IdPortfolio] ASC, [IdSupplier] ASC, [IdClassification] ASC);
+    ADD CONSTRAINT [PK_Fact_Goals] PRIMARY KEY CLUSTERED ([DateKey] ASC, [IdPortfolio] ASC, [IdSupplier] ASC, [IdProduct] ASC);
 GO
