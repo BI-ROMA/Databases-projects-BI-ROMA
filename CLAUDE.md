@@ -74,8 +74,8 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   (si no hay, la del mismo mes); la cuota de un proveedor sin venta en su sede va por la venta total de la sede
   y la mezcla de productos del proveedor en las otras sedes (producto 0 solo si no vendio en ninguna). No va en
   ningun job. `cube.Fact_Goals` solo expone `GoalxLine` (sin `GoalTotal` ni `SaleFactor`). La cuota no tiene
-  unidad: por unidad se analiza con la del producto (`cube.DimProducts`); `DimUnits` es la unidad de la linea
-  de venta o pedido.
+  unidad: por unidad se analiza con la del producto (`cube.DimProducts`); la unidad de la linea de venta o
+  pedido queda solo en las tablas.
 - Lecturas de Goal (esquema `goal`): `company_id = 19` (`DECLARE @CompanyId bigint = 19`), `status = 'A'`
   y `deleted_at IS NULL` en las tablas que tienen esas columnas.
 - `CreateDate` y `UpdateDate` son DATETIME y, si el dato viene de Goal, salen de `created_at` y `updated_at`.
@@ -93,6 +93,10 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   `IdBusinessType` (las tablas si, como en Roma).
   El equipo (`DimTeamGroups`) tampoco tiene vista: va dentro de `cube.DimTeams` (jerarquia equipo > mesa), y las
   vistas de hechos no llevan `IdTeamGroup` (las tablas si).
+  La unidad (`DimUnits`) tampoco tiene vista: va dentro de `cube.DimProducts` (unidad de venta y minima). Las
+  vistas de hechos no llevan `IdUnit` ni `Pieces`. Ventas y pedidos muestran `UnitMaxQuantity` (piezas / piezas
+  del producto) y `UnitMinQuantity` (piezas); el stock, `UnitMax*` y `UnitMin*`. Las tablas guardan `IdUnit`,
+  `UnitQuantity` y `Quantity`.
   La fuerza de ventas (`cube.DimSalesForce`) sale de la foto mensual `DimHistoryPortfolios`: una fila por cartera
   y mes con jefe, supervisor, vendedor de la cartera en ese mes y cartera (codigos y nombres), y `DateKey` = primer
   dia del mes. Los hechos del cubo llevan `IdSalesForce` (mes + cartera) en lugar de `IdPortfolio`, `IdSeller`,

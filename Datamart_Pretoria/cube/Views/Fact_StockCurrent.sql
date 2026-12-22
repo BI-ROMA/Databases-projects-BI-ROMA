@@ -5,6 +5,8 @@
   Llave  : una fila por almacen y producto de la ultima foto
   Reglas : solo almacenes principales (los de DimBranches.IdWarehouse), como cube.DimWarehouses.
            La tabla Fact_Stock guarda todos los almacenes.
+           La unidad y las piezas por unidad salen de cube.DimProducts: sin IdUnit ni Pieces (la
+           tabla los guarda). UnitMax* esta en cajas o paquetes y UnitMin* en piezas.
 ==================================================================================================*/
 CREATE VIEW [cube].[Fact_StockCurrent]
 AS
@@ -14,8 +16,6 @@ SELECT
     f.IdProduct,
     f.IdClassification,
     f.IdSupplier,
-    f.IdUnit,
-    f.Pieces,
     f.UnitMaxCost,
     f.UnitMaxStock,
     f.UnitMaxValuedStock,

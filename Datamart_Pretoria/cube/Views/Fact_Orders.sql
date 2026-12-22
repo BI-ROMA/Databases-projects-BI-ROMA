@@ -5,7 +5,10 @@
            IdSalesForce = mes + cartera de la linea (misma formula que cube.DimSalesForce): jefe,
            supervisor, vendedor y cartera salen de la foto del mes. El equipo va dentro de
            cube.DimTeams: sin IdTeamGroup (la tabla si lo guarda).
-  Lee de : dbo.Fact_Orders
+           La unidad sale de cube.DimProducts: sin IdUnit ni UnitQuantity (la tabla guarda la
+           unidad de la linea). UnitMinQuantity = piezas (Quantity); UnitMaxQuantity = piezas /
+           piezas del producto (cajas o paquetes equivalentes).
+  Lee de : dbo.Fact_Orders, dbo.DimProducts
   Llave  : una fila por linea de pedido
 ==================================================================================================*/
 CREATE VIEW [cube].[Fact_Orders]
@@ -25,11 +28,10 @@ SELECT
     f.IdSaleType,
     f.IdOrder,
     f.IdWarehouse,
-    f.IdUnit,
     f.IsBonus,
     f.IsPromotion,
-    f.UnitQuantity,
-    f.Quantity,
+    CONVERT(numeric(19, 6), f.Quantity / NULLIF(p.Pieces, 0)) AS UnitMaxQuantity,
+    f.Quantity AS UnitMinQuantity,
     f.DiscountPercentP,
     f.DiscountPWithoutIGV,
     f.DiscountPWithIGV,
@@ -43,5 +45,7 @@ SELECT
     f.TotalCostWithoutIGV,
     f.TotalCostWithIGV,
     f.[Weight]
-FROM dbo.Fact_Orders f;
+FROM dbo.Fact_Orders f
+LEFT JOIN dbo.DimProducts p
+    ON p.IdProduct = f.IdProduct;
 GO

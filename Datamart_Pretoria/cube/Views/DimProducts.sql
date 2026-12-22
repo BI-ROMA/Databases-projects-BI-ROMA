@@ -4,6 +4,8 @@
   Lee de : dbo.DimProducts, dbo.DimBrands, dbo.DimUnits (dos veces)
   Llave  : IdProduct
   Reglas : conserva la fila 0 ('SIN ...'), porque los hechos apuntan a ella. Sin fechas de carga.
+           La unidad no tiene vista propia: va aqui (cube.DimUnits no existe); los hechos del cubo
+           no llevan IdUnit.
 ==================================================================================================*/
 CREATE VIEW [cube].[DimProducts]
 AS
