@@ -24,6 +24,9 @@ lo resuelve Roma y hacerlo igual, salvo que el usuario decida otra cosa.
 ## Como se trabaja un cambio
 
 1. Cambiar los archivos del proyecto. El proyecto es la fuente de verdad: lo que se publica sale de ahi.
+   **El esquema `dbo` no pierde tablas ni columnas** salvo que el usuario lo pida (regla del usuario, 2026-12-22):
+   los cambios para el modelo se hacen en las vistas `cube` y en SSAS. Antes de proponer quitar algo de `dbo`,
+   avisar al usuario y esperar su decision.
 2. Compilar: `.\tools\Build-Project.ps1` (por defecto Datamart_Pretoria, que compila tambien DW_PRT).
    Compila en una copia en `%TEMP%`, no dentro de OneDrive. Debe dar 0 errores. Las advertencias conocidas no
    son errores: SQL71502 por `sp_set_session_context` (3 por cada SP de dimension) y `sp_executesql`,
@@ -78,8 +81,8 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   Los nombres en espanol los pone el modelo. El cubo (`SSAS PRETORIA`) lo arma el usuario; Claude no lo toca.
   Almacenes: el modelo solo ve los principales (el de cada sede en `DimBranches.IdWarehouse`), tambien en las
   vistas de stock; las tablas guardan todos.
-  El giro (`DimBusinessType`) no tiene vista: va dentro de `cube.DimCustomers`, y los hechos no llevan
-  `IdBusinessType` (en Roma si).
+  El giro (`DimBusinessType`) no tiene vista: va dentro de `cube.DimCustomers`, y las vistas de hechos no llevan
+  `IdBusinessType` (las tablas si, como en Roma).
   El equipo (`DimTeamGroups`) tampoco tiene vista: va dentro de `cube.DimTeams` (jerarquia equipo > mesa), y las
   vistas de hechos no llevan `IdTeamGroup` (las tablas si).
   La fuerza de ventas (`cube.DimSalesForce`) sale de la foto mensual `DimHistoryPortfolios`: una fila por cartera

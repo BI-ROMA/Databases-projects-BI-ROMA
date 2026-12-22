@@ -11,6 +11,7 @@ CREATE TABLE [dbo].[Fact_Orders] (
     [IdProduct]           SMALLINT        NOT NULL,
     [IdPromotion]         INT             NOT NULL,
     [IdCustomer]          INT             NOT NULL,
+    [IdBusinessType]      SMALLINT        NOT NULL,
     [IdUbigeo]            SMALLINT        NOT NULL,
     [IdSeller]            SMALLINT        NOT NULL,
     [IdSupervisor]        SMALLINT        NOT NULL,
@@ -86,6 +87,10 @@ GO
 
 ALTER TABLE [dbo].[Fact_Orders]
     ADD CONSTRAINT [FK_Fact_Orders_DimCustomers] FOREIGN KEY ([IdCustomer]) REFERENCES [dbo].[DimCustomers] ([IdCustomer]);
+GO
+
+ALTER TABLE [dbo].[Fact_Orders]
+    ADD CONSTRAINT [FK_Fact_Orders_DimBusinessType] FOREIGN KEY ([IdBusinessType]) REFERENCES [dbo].[DimBusinessType] ([IdBusinessType]);
 GO
 
 ALTER TABLE [dbo].[Fact_Orders]

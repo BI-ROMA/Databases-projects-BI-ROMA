@@ -8,9 +8,9 @@
             - Vendedor = el del pedido. Vacio o el generico de Goal ("-Ningun empleado del
               departamento de ventas-") -> SIN VENDEDOR (SellerCode = -1); no encontrado -> 0.
             - Territorio = el de la mesa de la linea (DimTeams.IdTerritory); sin mesa -> 0.
-            - El ubigeo sale del cliente (DimCustomers). El giro no va en el hecho: se ve por el
-              cliente (cube.DimCustomers). Tipo de venta: 1 = cliente 'Interno' (VTAOFIC),
-              2 = externo (VTATOPE), 0 = cliente no encontrado.
+            - El giro y el ubigeo salen del cliente (DimCustomers); el cubo ve el giro por
+              cube.DimCustomers (la vista del hecho no lo lleva). Tipo de venta: 1 = cliente
+              'Interno' (VTAOFIC), 2 = externo (VTATOPE), 0 = cliente no encontrado.
             - Almacen: el que trae el comprobante o su pedido; si no, el principal de la sede de la mesa
               (DimBranches.IdWarehouse).
             - Unidad: IdUnit = unidad de la linea (unit_of_measure) cruzada por codigo con DimUnits;
@@ -77,6 +77,7 @@ BEGIN
             ISNULL(pr.IdProduct, 0)                                          AS IdProduct,
             ISNULL(pm.IdPromotion, 0)                                        AS IdPromotion,
             ISNULL(c.IdCustomer, 0)                                          AS IdCustomer,
+            ISNULL(c.IdBusinessType, 0)                                      AS IdBusinessType,
             ISNULL(c.IdUbigeo, 0)                                            AS IdUbigeo,
             CASE WHEN a.SellerCode IS NULL
                    OR s.SellerName LIKE '%Ning_n empleado del departamento de ventas%' THEN @IdNoSeller
@@ -148,7 +149,7 @@ BEGIN
 
         INSERT INTO dbo.Fact_Sales (
             DateKey, Period, IdPortfolio, IdTeam, IdTeamGroup, IdTerritory, IdChannel, IdSupplier,
-            IdClassification, IdProduct, IdPromotion, IdCustomer, IdUbigeo, IdSeller,
+            IdClassification, IdProduct, IdPromotion, IdCustomer, IdBusinessType, IdUbigeo, IdSeller,
             IdSupervisor, IdSalesHead,
             IdSaleType, IdDocument, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, UnitQuantity,
             Quantity, IGVPercent, DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
@@ -157,7 +158,7 @@ BEGIN
             Weight, CreateDate, UpdateDate)
         SELECT
             DateKey, Period, IdPortfolio, IdTeam, IdTeamGroup, IdTerritory, IdChannel, IdSupplier,
-            IdClassification, IdProduct, IdPromotion, IdCustomer, IdUbigeo, IdSeller,
+            IdClassification, IdProduct, IdPromotion, IdCustomer, IdBusinessType, IdUbigeo, IdSeller,
             IdSupervisor, IdSalesHead,
             IdSaleType, IdDocument, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, UnitQuantity,
             Quantity, IGVPercent, DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
