@@ -10,6 +10,8 @@
            (yyyyMM01). Las vistas de hechos calculan la misma llave con su DateKey y su cartera.
   Reglas : - Una cartera que vendio en un mes sin foto (p. ej. creada despues del cierre del dia 25)
              toma su estructura de hoy (DimPortfolios, DimTeams, DimSupervisors), como el SP del hecho.
+           - SellerIsActive = estado del vendedor de la cartera en la foto del mes. Con 'I' la cartera
+             tiene un vendedor dado de baja en Goal. Sin foto, el estado de hoy (DimSellers).
            - DateKey sirve para contar carteras o vendedores por mes: en el modelo su relacion con
              DimDates va inactiva (los hechos ya filtran por fecha) y se usa con USERELATIONSHIP.
            - Sin fechas de carga, logins ni correos.
@@ -22,14 +24,15 @@ WITH FactMonths AS (   -- carteras y meses con venta o pedido
     SELECT DISTINCT o.DateKey / 100 * 100 + 1, o.IdPortfolio FROM dbo.Fact_Orders o
 ),
 SalesForce AS (
-    SELECT h.DateKey, h.IdPortfolio, h.IdSeller, h.IdSupervisor, h.IdSalesHead, h.IsActive
+    SELECT h.DateKey, h.IdPortfolio, h.IdSeller, h.IdSupervisor, h.IdSalesHead, h.SellerIsActive
     FROM dbo.DimHistoryPortfolios h
     UNION ALL
-    SELECT m.DateKey, m.IdPortfolio, p.IdSeller, t.IdSupervisor, v.IdSalesHead, p.IsActive
+    SELECT m.DateKey, m.IdPortfolio, p.IdSeller, t.IdSupervisor, v.IdSalesHead, ds.IsActive
     FROM FactMonths m
     INNER JOIN dbo.DimPortfolios p ON p.IdPortfolio = m.IdPortfolio
     INNER JOIN dbo.DimTeams t ON t.IdTeam = p.IdTeam
     INNER JOIN dbo.DimSupervisors v ON v.IdSupervisor = t.IdSupervisor
+    INNER JOIN dbo.DimSellers ds ON ds.IdSeller = p.IdSeller
     WHERE NOT EXISTS (
         SELECT 1 FROM dbo.DimHistoryPortfolios h
         WHERE h.DateKey = m.DateKey AND h.IdPortfolio = m.IdPortfolio
@@ -48,7 +51,7 @@ SELECT
     s.SellerName,
     s.SellerNameShort,
     p.PortfolioCode,
-    x.IsActive
+    x.SellerIsActive
 FROM SalesForce x
 INNER JOIN dbo.DimSalesHeads j ON j.IdSalesHead = x.IdSalesHead
 INNER JOIN dbo.DimSupervisors v ON v.IdSupervisor = x.IdSupervisor

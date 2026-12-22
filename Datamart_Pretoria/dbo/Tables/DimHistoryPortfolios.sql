@@ -1,15 +1,16 @@
 CREATE TABLE [dbo].[DimHistoryPortfolios] (
-    [DateKey]      INT      NOT NULL,
-    [Period]       CHAR (6) NOT NULL,
-    [IdPortfolio]  SMALLINT NOT NULL,
-    [IdSeller]     SMALLINT NOT NULL,
-    [IdTeam]       SMALLINT NOT NULL,
-    [IdChannel]    SMALLINT NOT NULL,
-    [IdSupervisor] SMALLINT NOT NULL,
-    [IdSalesHead]  SMALLINT NOT NULL,
-    [IsActive]     CHAR (1) NULL,
-    [CreateDate]   DATETIME NULL,
-    [UpdateDate]   DATETIME NULL
+    [DateKey]        INT      NOT NULL,
+    [Period]         CHAR (6) NOT NULL,
+    [IdPortfolio]    SMALLINT NOT NULL,
+    [IdSeller]       SMALLINT NOT NULL,
+    [IdTeam]         SMALLINT NOT NULL,
+    [IdChannel]      SMALLINT NOT NULL,
+    [IdSupervisor]   SMALLINT NOT NULL,
+    [IdSalesHead]    SMALLINT NOT NULL,
+    [IsActive]       CHAR (1) NULL,
+    [SellerIsActive] CHAR (1) NULL,
+    [CreateDate]     DATETIME NULL,
+    [UpdateDate]     DATETIME NULL
 );
 GO
 

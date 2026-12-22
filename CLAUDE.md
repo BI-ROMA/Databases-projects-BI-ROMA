@@ -84,7 +84,9 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   y mes con jefe, supervisor, vendedor de la cartera en ese mes y cartera (codigos y nombres), y `DateKey` = primer
   dia del mes. Los hechos del cubo llevan `IdSalesForce` (mes + cartera) en lugar de `IdPortfolio`, `IdSeller`,
   `IdSupervisor` e `IdSalesHead`; no hay vistas de jefes, supervisores, vendedores ni carteras. La venta va al
-  vendedor de la cartera en el mes, no al que tomo el pedido (las tablas guardan los dos).
+  vendedor de la cartera en el mes, no al que tomo el pedido (las tablas guardan los dos). El estado que muestra
+  es el del vendedor en ese mes (`SellerIsActive`, guardado en la foto): con 'I' la cartera tiene un vendedor dado
+  de baja en Goal, que la cartera conserva hasta que Goal la reasigne.
 
 ## Jobs de SQL Agent de Pretoria
 

@@ -1,10 +1,13 @@
 /*==================================================================================================
   dbo.sp_Update_DimHistoryPortfolios
   Foto mensual de las carteras: que vendedor, mesa, canal, supervisor y jefe de venta tenia cada una.
-  Origen : DimPortfolios, DimTeams y DimSupervisors (Goal solo guarda la asignacion actual)
+  Origen : DimPortfolios, DimTeams, DimSupervisors y DimSellers (Goal solo guarda la asignacion actual)
   Cierre : la foto del mes se actualiza hasta el dia 25, como en Roma, y despues queda fija.
            Si el mes todavia no tiene foto, se crea aunque ya haya pasado el dia 25.
   Reglas : entran las carteras activas. Si una se desactiva en el mes no se borra: queda con 'I'.
+           SellerIsActive = estado del vendedor de la cartera en la foto (DimSellers.IsActive). Con 'I'
+           la cartera tiene un vendedor dado de baja en Goal. DimSellers no guarda historia: el estado
+           de cada mes queda aqui.
   DateKey: primer dia del mes (yyyyMM01), para cruzar la foto con DimDates y con los hechos del mes.
   Fechas : CreateDate y UpdateDate son de esta tabla, no de Goal
 ==================================================================================================*/
@@ -30,12 +33,15 @@ BEGIN
         -- PASO 1: insertar las carteras activas que aun no estan en la foto del mes
         ----------------------------------------------------------------------------------------
         INSERT INTO dbo.DimHistoryPortfolios (
-            DateKey, Period, IdPortfolio, IdSeller, IdTeam, IdChannel, IdSupervisor, IdSalesHead, IsActive)
+            DateKey, Period, IdPortfolio, IdSeller, IdTeam, IdChannel, IdSupervisor, IdSalesHead, IsActive,
+            SellerIsActive)
         SELECT
-            @DateKey, @Period, p.IdPortfolio, p.IdSeller, p.IdTeam, p.IdChannel, t.IdSupervisor, v.IdSalesHead, p.IsActive
+            @DateKey, @Period, p.IdPortfolio, p.IdSeller, p.IdTeam, p.IdChannel, t.IdSupervisor, v.IdSalesHead, p.IsActive,
+            s.IsActive
         FROM dbo.DimPortfolios p
         INNER JOIN dbo.DimTeams t ON t.IdTeam = p.IdTeam
         INNER JOIN dbo.DimSupervisors v ON v.IdSupervisor = t.IdSupervisor
+        INNER JOIN dbo.DimSellers s ON s.IdSeller = p.IdSeller
         WHERE p.IdPortfolio <> 0
           AND p.IsActive = 'A'
           AND NOT EXISTS (
@@ -52,17 +58,19 @@ BEGIN
                 h.IdChannel    = p.IdChannel,
                 h.IdSupervisor = t.IdSupervisor,
                 h.IdSalesHead  = v.IdSalesHead,
-                h.IsActive     = p.IsActive,
-                h.UpdateDate   = GETDATE()
+                h.IsActive       = p.IsActive,
+                h.SellerIsActive = s.IsActive,
+                h.UpdateDate     = GETDATE()
         FROM dbo.DimHistoryPortfolios h
         INNER JOIN dbo.DimPortfolios p ON p.IdPortfolio = h.IdPortfolio
         INNER JOIN dbo.DimTeams t ON t.IdTeam = p.IdTeam
         INNER JOIN dbo.DimSupervisors v ON v.IdSupervisor = t.IdSupervisor
+        INNER JOIN dbo.DimSellers s ON s.IdSeller = p.IdSeller
         WHERE h.Period = @Period
           AND NOT EXISTS (
-            SELECT h.IdSeller, h.IdTeam, h.IdChannel, h.IdSupervisor, h.IdSalesHead, h.IsActive
+            SELECT h.IdSeller, h.IdTeam, h.IdChannel, h.IdSupervisor, h.IdSalesHead, h.IsActive, h.SellerIsActive
             INTERSECT
-            SELECT p.IdSeller, p.IdTeam, p.IdChannel, t.IdSupervisor, v.IdSalesHead, p.IsActive
+            SELECT p.IdSeller, p.IdTeam, p.IdChannel, t.IdSupervisor, v.IdSalesHead, p.IsActive, s.IsActive
         );
 
         COMMIT TRANSACTION;

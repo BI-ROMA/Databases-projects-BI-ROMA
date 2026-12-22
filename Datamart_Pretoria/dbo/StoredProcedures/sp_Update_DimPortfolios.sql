@@ -7,6 +7,8 @@
             queda en DimHistoryPortfolios y cada cambio en DimXProcessLOG.
             Cartera vacante (sin seller_id o con el vendedor generico de Goal "-Ningun empleado del
             departamento de ventas-") -> SIN VENDEDOR (SellerCode = -1). Vendedor que no cruza -> 0.
+            Vendedor dado de baja en Goal: la cartera lo conserva mientras Goal no la reasigne (DimSellers
+            lo guarda con IsActive = 'I'), para que la foto del mes muestre que tiene un vendedor inactivo.
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimPortfolios]
@@ -50,7 +52,8 @@ BEGIN
             ISNULL(dt.IdTeam, 0),
             ISNULL(dc.IdChannel, 0),
             CASE WHEN p.seller_id IS NULL
-                   OR s.name LIKE '%Ning_n empleado del departamento de ventas%' THEN @IdNoSeller
+                   OR s.name LIKE '%Ning_n empleado del departamento de ventas%'
+                   OR ds.SellerName LIKE '%Ning_n empleado del departamento de ventas%' THEN @IdNoSeller
                  ELSE ISNULL(ds.IdSeller, 0) END,
             p.created_at,
             p.updated_at,
@@ -64,10 +67,10 @@ BEGIN
             ON c.id = p.customer_channel_id AND c.status = 'A'
         LEFT JOIN dbo.DimChannels dc
             ON dc.ChannelCode = TRIM(c.code) COLLATE DATABASE_DEFAULT
-        LEFT JOIN DW_PRT.goal.sellers s
+        LEFT JOIN DW_PRT.goal.sellers s   -- solo para reconocer el vendedor generico
             ON s.id = p.seller_id AND s.company_id = @CompanyId AND s.status = 'A'
-        LEFT JOIN dbo.DimSellers ds
-            ON ds.SellerCode = s.id
+        LEFT JOIN dbo.DimSellers ds       -- tambien el vendedor dado de baja (IsActive = 'I')
+            ON ds.SellerCode = p.seller_id
         WHERE p.company_id = @CompanyId
           AND p.status = 'A'
           AND NULLIF(TRIM(p.code), '') IS NOT NULL;
