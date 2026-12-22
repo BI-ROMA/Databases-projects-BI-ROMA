@@ -80,6 +80,8 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   vistas de stock; las tablas guardan todos.
   El giro (`DimBusinessType`) no tiene vista: va dentro de `cube.DimCustomers`, y los hechos no llevan
   `IdBusinessType` (en Roma si).
+  La historia de carteras (`cube.DimHistoryPortfolios`) es una fila por cartera y mes, con `DateKey` = primer
+  dia del mes.
 
 ## Jobs de SQL Agent de Pretoria
 

@@ -1,4 +1,5 @@
 CREATE TABLE [dbo].[DimHistoryPortfolios] (
+    [DateKey]      INT      NOT NULL,
     [Period]       CHAR (6) NOT NULL,
     [IdPortfolio]  SMALLINT NOT NULL,
     [IdSeller]     SMALLINT NOT NULL,

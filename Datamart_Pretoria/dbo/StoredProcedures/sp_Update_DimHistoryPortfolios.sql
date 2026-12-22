@@ -5,6 +5,7 @@
   Cierre : la foto del mes se actualiza hasta el dia 25, como en Roma, y despues queda fija.
            Si el mes todavia no tiene foto, se crea aunque ya haya pasado el dia 25.
   Reglas : entran las carteras activas. Si una se desactiva en el mes no se borra: queda con 'I'.
+  DateKey: primer dia del mes (yyyyMM01), para cruzar la foto con DimDates y con los hechos del mes.
   Fechas : CreateDate y UpdateDate son de esta tabla, no de Goal
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimHistoryPortfolios]
@@ -15,6 +16,8 @@ BEGIN
 
     DECLARE @CloseDay tinyint = 25,   -- ultimo dia en que se actualiza la foto del mes
             @Period   char(6) = CONVERT(char(6), GETDATE(), 112);
+
+    DECLARE @DateKey int = CONVERT(int, @Period + '01');   -- primer dia del mes
 
     IF DAY(GETDATE()) > @CloseDay AND EXISTS (SELECT 1 FROM dbo.DimHistoryPortfolios WHERE Period = @Period)
         RETURN;
@@ -27,9 +30,9 @@ BEGIN
         -- PASO 1: insertar las carteras activas que aun no estan en la foto del mes
         ----------------------------------------------------------------------------------------
         INSERT INTO dbo.DimHistoryPortfolios (
-            Period, IdPortfolio, IdSeller, IdTeam, IdChannel, IdSupervisor, IdSalesHead, IsActive)
+            DateKey, Period, IdPortfolio, IdSeller, IdTeam, IdChannel, IdSupervisor, IdSalesHead, IsActive)
         SELECT
-            @Period, p.IdPortfolio, p.IdSeller, p.IdTeam, p.IdChannel, t.IdSupervisor, v.IdSalesHead, p.IsActive
+            @DateKey, @Period, p.IdPortfolio, p.IdSeller, p.IdTeam, p.IdChannel, t.IdSupervisor, v.IdSalesHead, p.IsActive
         FROM dbo.DimPortfolios p
         INNER JOIN dbo.DimTeams t ON t.IdTeam = p.IdTeam
         INNER JOIN dbo.DimSupervisors v ON v.IdSupervisor = t.IdSupervisor
