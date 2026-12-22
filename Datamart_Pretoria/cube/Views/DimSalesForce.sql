@@ -4,11 +4,12 @@
            codigos y nombres. Una fila por cartera y mes. Jerarquia: jefe > supervisor > vendedor >
            cartera. El vendedor es el que tenia la cartera en la foto del mes, no el que tomo el pedido.
   Lee de : dbo.DimHistoryPortfolios (foto mensual), dbo.DimSalesHeads, dbo.DimSupervisors,
-           dbo.DimSellers, dbo.DimPortfolios, y dbo.Fact_Sales / dbo.Fact_Orders (solo para las
-           carteras que vendieron en un mes sin foto)
+           dbo.DimSellers, dbo.DimPortfolios, y dbo.Fact_Sales / dbo.Fact_Orders / dbo.Fact_Goals
+           (solo para las carteras con venta, pedido o cuota en un mes sin foto)
   Llave  : IdSalesForce = DateKey * 100000 + IdPortfolio (bigint). DateKey = primer dia del mes
            (yyyyMM01). Las vistas de hechos calculan la misma llave con su DateKey y su cartera.
-  Reglas : - Una cartera que vendio en un mes sin foto (p. ej. creada despues del cierre del dia 25)
+  Reglas : - Una cartera con venta, pedido o cuota en un mes sin foto (p. ej. creada despues del cierre
+             del dia 25, o con cuota de un mes que aun no tiene foto)
              toma su estructura de hoy (DimPortfolios, DimTeams, DimSupervisors), como el SP del hecho.
            - SellerIsActive = estado del vendedor de la cartera en la foto del mes. Con 'I' la cartera
              tiene un vendedor dado de baja en Goal. Sin foto, el estado de hoy (DimSellers).
@@ -18,10 +19,12 @@
 ==================================================================================================*/
 CREATE VIEW [cube].[DimSalesForce]
 AS
-WITH FactMonths AS (   -- carteras y meses con venta o pedido
+WITH FactMonths AS (   -- carteras y meses con venta, pedido o cuota
     SELECT DISTINCT f.DateKey / 100 * 100 + 1 AS DateKey, f.IdPortfolio FROM dbo.Fact_Sales f
     UNION
     SELECT DISTINCT o.DateKey / 100 * 100 + 1, o.IdPortfolio FROM dbo.Fact_Orders o
+    UNION
+    SELECT DISTINCT g.DateKey, g.IdPortfolio FROM dbo.Fact_Goals g
 ),
 SalesForce AS (
     SELECT h.DateKey, h.IdPortfolio, h.IdSeller, h.IdSupervisor, h.IdSalesHead, h.SellerIsActive
