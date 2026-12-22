@@ -2,6 +2,8 @@
   cube.Fact_Sales: vista del cubo tabular de Pretoria
   Muestra: Las lineas de venta (comprobantes validos): llaves de las dimensiones y medidas. Sin
            Period (sale de DimDates), Item, Pieces, IGVPercent ni fechas de carga.
+           IdSalesForce = mes + cartera de la linea (misma formula que cube.DimSalesForce): jefe,
+           supervisor, vendedor y cartera salen de la foto del mes.
   Lee de : dbo.Fact_Sales
   Llave  : una fila por linea de comprobante
 ==================================================================================================*/
@@ -9,7 +11,7 @@ CREATE VIEW [cube].[Fact_Sales]
 AS
 SELECT
     f.DateKey,
-    f.IdPortfolio,
+    CONVERT(bigint, f.DateKey / 100 * 100 + 1) * 100000 + f.IdPortfolio AS IdSalesForce,
     f.IdTeam,
     f.IdTeamGroup,
     f.IdTerritory,
@@ -20,9 +22,6 @@ SELECT
     f.IdPromotion,
     f.IdCustomer,
     f.IdUbigeo,
-    f.IdSeller,
-    f.IdSupervisor,
-    f.IdSalesHead,
     f.IdSaleType,
     f.IdDocument,
     f.IdWarehouse,

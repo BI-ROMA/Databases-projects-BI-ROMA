@@ -80,8 +80,11 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   vistas de stock; las tablas guardan todos.
   El giro (`DimBusinessType`) no tiene vista: va dentro de `cube.DimCustomers`, y los hechos no llevan
   `IdBusinessType` (en Roma si).
-  La historia de carteras (`cube.DimHistoryPortfolios`) es una fila por cartera y mes, con `DateKey` = primer
-  dia del mes.
+  La fuerza de ventas (`cube.DimSalesForce`) sale de la foto mensual `DimHistoryPortfolios`: una fila por cartera
+  y mes con jefe, supervisor, vendedor de la cartera en ese mes y cartera (codigos y nombres), y `DateKey` = primer
+  dia del mes. Los hechos del cubo llevan `IdSalesForce` (mes + cartera) en lugar de `IdPortfolio`, `IdSeller`,
+  `IdSupervisor` e `IdSalesHead`; no hay vistas de jefes, supervisores, vendedores ni carteras. La venta va al
+  vendedor de la cartera en el mes, no al que tomo el pedido (las tablas guardan los dos).
 
 ## Jobs de SQL Agent de Pretoria
 
