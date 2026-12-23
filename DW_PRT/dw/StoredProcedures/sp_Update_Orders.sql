@@ -12,8 +12,8 @@
   Montos : TotalSaleWithoutIGV = line_total y TotalSaleWithIGV = line_gtotal (asi vienen del pedido).
            El descuento de cabecera (DiscountF) se informa prorrateado: Goal no lo resta del total.
   Bonif. : line_type = 'BONIFICATION' o descuento 100 -> IsBonus = 1 y costo total 0, como Roma.
-  Codigos: cliente sin domicilio (CL0009407-001 -> CL0009407); almacen de la linea o, si no viene,
-           el de la cabecera. Item = numero de linea unico dentro del pedido (Goal repite line_number).
+  Codigos: cliente sin domicilio (CL0009407-001 -> CL0009407) y el domicilio aparte en AddressCode
+           (001); almacen de la linea o, si no viene, el de la cabecera. Item = numero de linea unico dentro del pedido (Goal repite line_number).
   Uso    : EXEC dw.sp_Update_Orders;                      -- mes actual
            EXEC dw.sp_Update_Orders @Period = '202612';
 ==================================================================================================*/
@@ -39,7 +39,7 @@ BEGIN
         DELETE FROM dw.Orders WHERE Period = @Period;
 
         INSERT INTO dw.Orders (
-            Period, DateKey, OrderCode, Item, ProductCode, CustomerCode, PortfolioCode, SellerCode,
+            Period, DateKey, OrderCode, Item, ProductCode, CustomerCode, AddressCode, PortfolioCode, SellerCode,
             WarehouseCode, PromotionCode, IsBonus, Unit, Pieces, UnitQuantity, Quantity, IGVPercent,
             DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
             DiscountPercentF, DiscountFWithoutIGV, DiscountFWithIGV,
@@ -52,6 +52,7 @@ BEGIN
             ROW_NUMBER() OVER (PARTITION BY o.id ORDER BY l.line_number, l.id),
             COALESCE(NULLIF(TRIM(p.code), ''), NULLIF(TRIM(l.product_code), '')),
             NULLIF(LEFT(c.Code, CHARINDEX('-', c.Code + '-') - 1), ''),
+            NULLIF(LEFT(SUBSTRING(c.Code, CHARINDEX('-', c.Code + '-') + 1, 50), 10), ''),
             NULLIF(TRIM(pf.code), ''),
             CONVERT(int, o.seller_id),
             COALESCE(NULLIF(TRIM(wl.code), ''), NULLIF(TRIM(wo.code), '')),

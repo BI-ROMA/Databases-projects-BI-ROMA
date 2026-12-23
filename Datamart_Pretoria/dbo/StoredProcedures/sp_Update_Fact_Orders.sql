@@ -8,6 +8,8 @@
             - Vendedor = el del pedido. Vacio o el generico de Goal ("-Ningun empleado del
               departamento de ventas-") -> SIN VENDEDOR (SellerCode = -1); no encontrado -> 0.
             - Territorio = el de la mesa de la linea (DimTeams.IdTerritory); sin mesa -> 0.
+            - Cliente = la fila de DimCustomers de su direccion (CustomerCode + AddressCode del dw);
+              si esa direccion no esta, la fila activa de menor codigo (la 001).
             - El giro y el ubigeo salen del cliente (DimCustomers); el cubo ve el giro por
               cube.DimCustomers (la vista del hecho no lo lleva). Tipo de venta: 1 = cliente
               'Interno' (VTAOFIC), 2 = externo (VTATOPE), 0 = cliente no encontrado.
@@ -127,8 +129,14 @@ BEGIN
             ON br.IdBranch = t.IdBranch
         LEFT JOIN dbo.DimSellers s
             ON s.SellerCode = a.SellerCode
-        LEFT JOIN dbo.DimCustomers c
-            ON c.CustomerCode = a.CustomerCode COLLATE DATABASE_DEFAULT
+        OUTER APPLY (   -- la fila de la direccion; si no esta, la activa de menor codigo (la 001)
+            SELECT TOP (1) cx.IdCustomer, cx.IdBusinessType, cx.IdUbigeo, cx.CustomerType
+            FROM dbo.DimCustomers cx
+            WHERE cx.CustomerCode = a.CustomerCode COLLATE DATABASE_DEFAULT
+            ORDER BY CASE WHEN cx.AddressCode = a.AddressCode COLLATE DATABASE_DEFAULT THEN 0 ELSE 1 END,
+                     CASE WHEN cx.IsActive = 'A' THEN 0 ELSE 1 END,
+                     cx.AddressCode
+        ) c
         LEFT JOIN dbo.DimProducts pr
             ON pr.ProductCode = a.ProductCode COLLATE DATABASE_DEFAULT
         LEFT JOIN dbo.DimWarehouses w

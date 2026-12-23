@@ -87,7 +87,13 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   niveles en columnas: clase (1, `ClassCode`) > familia (2, `FamilyCode`) > subfamilia (3, `SubfamilyCode`) >
   linea (4, `LineCode`, la llave). Un producto con una clasificacion de otro nivel va a 0.
 - Territorio (`DimTerritories`): la zona de venta de la mesa (`FER-CHI-CEN` -> `CHI-CEN`), no `goal.territories`.
-  Los hechos llevan `IdTerritory` (el de su mesa) e `IdUbigeo` (el del cliente, sacado de su ultimo pedido).
+  Los hechos llevan `IdTerritory` (el de su mesa) e `IdUbigeo` (el de la direccion del cliente).
+- Clientes (`DimCustomers`): una fila por cliente y direccion de despacho (`goal.business_partner_addresses`,
+  `address_type = 'S'`), como Roma. Llave `CustomerCodeX` = `CustomerCode-AddressCode` (`CL0013765-001`, como
+  Goal en pedidos y facturas); el cliente sin direccion lleva una fila 001 sin direccion. Direccion, coordenadas,
+  telefono y ubigeo salen de la direccion (el ubigeo, si no lo trae, del ultimo pedido a esa direccion y, si no, el de su 001). `dw.Sales`
+  y `dw.Orders` guardan el domicilio en `AddressCode` y los hechos van a la fila de esa direccion (si no esta,
+  a la activa de menor codigo, la 001). En el modelo, los clientes se cuentan por `CustomerCode` distinto.
 - Vistas del cubo tabular: esquema `cube` (`cube/Views/<Tabla>.sql`), una por dimension y por hecho, con el
   nombre de su tabla, columnas en ingles y solo las que usa el modelo (sin fechas de carga, logins ni correos).
   Los nombres en espanol los pone el modelo. El cubo (`SSAS PRETORIA`) lo arma el usuario; Claude no lo toca.

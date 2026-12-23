@@ -2,19 +2,29 @@ CREATE TABLE [dbo].[DimCustomers] (
     [IdCustomer]     INT           IDENTITY (0, 1) NOT NULL,
     [CustomerCode]   VARCHAR (15)  NOT NULL,
     [CustomerName]   VARCHAR (150) NULL,
+    [CustomerCodeX]  VARCHAR (30)  NOT NULL,
     [CustomerType]   VARCHAR (50)  NULL,
     [IdBusinessType] SMALLINT      NOT NULL,
+    [AddressCode]    VARCHAR (10)  NOT NULL,
+    [AddressName]    VARCHAR (200) NULL,
     [IdIDType]       SMALLINT      NOT NULL,
     [IDNumber]       VARCHAR (50)  NULL,
+    [Latitude]       FLOAT (53)    NULL,
+    [Longitude]      FLOAT (53)    NULL,
     [IdUbigeo]       SMALLINT      NOT NULL,
-    [Email]         VARCHAR (150) NULL,
+    [Phone]          VARCHAR (50)  NULL,
+    [Email]          VARCHAR (150) NULL,
     [IsActive]       CHAR (1)      NULL,
     [CreateDate]     DATETIME      NULL,
     [UpdateDate]     DATETIME      NULL
 );
 GO
 
-CREATE UNIQUE NONCLUSTERED INDEX [PK_DimCustomers_CustomerCode]
+CREATE UNIQUE NONCLUSTERED INDEX [PK_DimCustomers_CustomerCodeX]
+    ON [dbo].[DimCustomers]([CustomerCodeX] ASC);
+GO
+
+CREATE NONCLUSTERED INDEX [IX_DimCustomers_CustomerCode]
     ON [dbo].[DimCustomers]([CustomerCode] ASC);
 GO
 

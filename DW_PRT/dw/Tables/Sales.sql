@@ -6,6 +6,7 @@ CREATE TABLE [dw].[Sales] (
     [Item]                INT             NOT NULL,
     [ProductCode]         VARCHAR (20)    NULL,
     [CustomerCode]        VARCHAR (15)    NULL,
+    [AddressCode]         VARCHAR (10)    NULL,
     [PortfolioCode]       VARCHAR (20)    NULL,
     [SellerCode]          INT             NULL,
     [WarehouseCode]       VARCHAR (10)    NULL,

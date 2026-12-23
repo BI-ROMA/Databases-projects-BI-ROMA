@@ -13,7 +13,8 @@
   Costo  : la factura no trae costo: se toma el cost_price de la linea de pedido, llevado a pieza.
   Bonif. : line_type = 'BONIFICATION' en el pedido o descuento 100 -> IsBonus = 1 y costo total 0.
   Codigos: producto por product_code (product_id viene vacio en muchas lineas); cliente sin
-           domicilio; almacen del comprobante, si no el de la linea de pedido, si no el del pedido.
+           domicilio y el domicilio aparte en AddressCode (CL0009407-001 -> CL0009407 y 001); almacen
+           del comprobante, si no el de la linea de pedido, si no el del pedido.
   Copias : Goal a veces emite dos veces el mismo comprobante (12/12/2026: 75 pedidos). Si dos
            comprobantes validos del mismo pedido y tipo tienen las mismas lineas (linea de pedido,
            cantidad y monto), se carga solo el primero (menor id) y se avisa cuantos se omitieron.
@@ -76,7 +77,7 @@ BEGIN
         DELETE FROM dw.Sales WHERE Period = @Period;
 
         INSERT INTO dw.Sales (
-            Period, DateKey, DocumentCode, OrderCode, Item, ProductCode, CustomerCode, PortfolioCode,
+            Period, DateKey, DocumentCode, OrderCode, Item, ProductCode, CustomerCode, AddressCode, PortfolioCode,
             SellerCode, WarehouseCode, PromotionCode, IsBonus, Unit, Pieces, UnitQuantity, Quantity,
             IGVPercent, DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
             DiscountPercentF, DiscountFWithoutIGV, DiscountFWithIGV,
@@ -90,6 +91,7 @@ BEGIN
             ROW_NUMBER() OVER (PARTITION BY si.id ORDER BY il.line_number, il.id),
             COALESCE(NULLIF(TRIM(il.product_code), ''), NULLIF(TRIM(ol.product_code), '')),
             NULLIF(LEFT(c.Code, CHARINDEX('-', c.Code + '-') - 1), ''),
+            NULLIF(LEFT(SUBSTRING(c.Code, CHARINDEX('-', c.Code + '-') + 1, 50), 10), ''),
             NULLIF(TRIM(pf.code), ''),
             CONVERT(int, o.seller_id),
             COALESCE(NULLIF(TRIM(wi.code), ''), NULLIF(TRIM(wl.code), ''), NULLIF(TRIM(wo.code), '')),
