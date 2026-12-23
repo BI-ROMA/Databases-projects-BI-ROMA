@@ -2,7 +2,7 @@
   cube.DimTeams: vista del cubo tabular de Pretoria
   Muestra: Las mesas, con su equipo de venta (FERRATA, ITALICA, ...). Jerarquia: equipo > mesa. El
            equipo va aqui y no como dimension aparte: los hechos del cubo no llevan IdTeamGroup.
-           El territorio y la sede de la mesa van en cube.DimTerritories.
+           La zona y la sede (territorio) de la mesa van en cube.DimTerritories.
   Lee de : dbo.DimTeams, dbo.DimTeamGroups
   Llave  : IdTeam
   Reglas : cada mesa es de un solo equipo (la FK lo asegura). Conserva la fila 0 ('SIN ...'), porque

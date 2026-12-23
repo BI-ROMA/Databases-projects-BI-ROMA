@@ -87,7 +87,8 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   niveles en columnas: clase (1, `ClassCode`) > familia (2, `FamilyCode`) > subfamilia (3, `SubfamilyCode`) >
   linea (4, `LineCode`, la llave). Un producto con una clasificacion de otro nivel va a 0.
 - Territorio (`DimTerritories`): la zona de venta de la mesa (`FER-CHI-CEN` -> `CHI-CEN`), no `goal.territories`.
-  Los hechos llevan `IdTerritory` (el de su mesa) e `IdUbigeo` (el de la direccion del cliente).
+  Los hechos llevan `IdTerritory` (el de su mesa) e `IdUbigeo` (el de la direccion del cliente). En el cubo,
+  `cube.DimTerritories` es la jerarquia zona > sede (`ZoneName` > `TerritoryName`; `ZoneCode` = codigo de la sede).
 - Clientes (`DimCustomers`): una fila por cliente y direccion de despacho (`goal.business_partner_addresses`,
   `address_type = 'S'`), como Roma. Llave `CustomerCodeX` = `CustomerCode-AddressCode` (`CL0013765-001`, como
   Goal en pedidos y facturas); el cliente sin direccion lleva una fila 001 sin direccion. Direccion, coordenadas,
@@ -101,6 +102,8 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   vistas de stock; las tablas guardan todos.
   El giro (`DimBusinessType`) no tiene vista: va dentro de `cube.DimCustomers`, y las vistas de hechos no llevan
   `IdBusinessType` (las tablas si, como en Roma).
+  El ubigeo (`DimUbigeos`) tampoco tiene vista: va dentro de `cube.DimCustomers` (departamento > provincia >
+  distrito, el de la direccion del cliente), y las vistas de hechos no llevan `IdUbigeo` (las tablas si).
   El equipo (`DimTeamGroups`) tampoco tiene vista: va dentro de `cube.DimTeams` (jerarquia equipo > mesa), y las
   vistas de hechos no llevan `IdTeamGroup` (las tablas si).
   La unidad (`DimUnits`) tampoco tiene vista: va dentro de `cube.DimProducts` (unidad de venta y minima). Las

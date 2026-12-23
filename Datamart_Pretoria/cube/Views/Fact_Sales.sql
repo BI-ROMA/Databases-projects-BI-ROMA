@@ -4,7 +4,8 @@
            Period (sale de DimDates), Item, Pieces, IGVPercent ni fechas de carga.
            IdSalesForce = mes + cartera de la linea (misma formula que cube.DimSalesForce): jefe,
            supervisor, vendedor y cartera salen de la foto del mes. El equipo va dentro de
-           cube.DimTeams: sin IdTeamGroup (la tabla si lo guarda).
+           cube.DimTeams: sin IdTeamGroup (la tabla si lo guarda). El ubigeo va dentro de
+           cube.DimCustomers: sin IdUbigeo (la tabla si lo guarda).
            La unidad sale de cube.DimProducts: sin IdUnit ni UnitQuantity (la tabla guarda la
            unidad de la linea). UnitMinQuantity = piezas (Quantity); UnitMaxQuantity = piezas /
            piezas del producto (cajas o paquetes equivalentes).
@@ -24,7 +25,6 @@ SELECT
     f.IdProduct,
     f.IdPromotion,
     f.IdCustomer,
-    f.IdUbigeo,
     f.IdSaleType,
     f.IdDocument,
     f.IdWarehouse,
