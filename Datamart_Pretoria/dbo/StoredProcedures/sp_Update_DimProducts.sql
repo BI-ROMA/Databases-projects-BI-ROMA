@@ -8,7 +8,7 @@
             IdUnitMin = PZA (pieza), fija para todos los productos.
   IsActive: 'A' si viene con status = 'A'; 'I' cuando deja de venir activo.
   Promotion: 'Y' = bonificacion o promocion. Regla provisional: por palabras en el nombre, por el
-            4to caracter del codigo o por la linea/categoria. Solo se llena si esta en NULL, asi que
+            4to caracter del codigo o por la clase/familia. Solo se llena si esta en NULL, asi que
             respeta lo corregido a mano. Para recalcular un producto, ponerla en NULL.
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
   Sin origen en Goal (quedan NULL): RetailPrice, WholeMarginPercent, RetailMarginPercent.
@@ -70,8 +70,8 @@ BEGIN
             CASE WHEN p.name LIKE '%PROMO%'  OR p.name LIKE '%BONIF%'  OR p.name LIKE '%OBSEQUIO%'
                    OR p.name LIKE '%GRATIS%' OR p.name LIKE '%SORTEO%'
                    OR SUBSTRING(TRIM(p.code), 4, 1) = 'P'
-                   OR dc.Name_Line     LIKE '%MERCHANDISING%' OR dc.Name_Line     LIKE '%OTRO%'
-                   OR dc.Name_Category LIKE '%MERCHANDISING%' OR dc.Name_Category LIKE '%OTRO%'
+                   OR dc.ClassName  LIKE '%MERCHANDISING%' OR dc.ClassName  LIKE '%OTRO%'
+                   OR dc.FamilyName LIKE '%MERCHANDISING%' OR dc.FamilyName LIKE '%OTRO%'
                  THEN 'Y' ELSE 'N' END,
             ISNULL(du.IdUnit, 0),
             NULLIF(TRY_CONVERT(int, p.sell_product_factor), 0),
@@ -89,7 +89,7 @@ BEGIN
         LEFT JOIN DW_PRT.goal.product_clasifications c
             ON c.id = p.product_clasification_id AND c.company_id = @CompanyId AND c.status = 'A'
         LEFT JOIN dbo.DimClassifications dc
-            ON dc.ClassCode = TRIM(c.code) COLLATE DATABASE_DEFAULT
+            ON dc.LineCode = TRIM(c.code) COLLATE DATABASE_DEFAULT
         LEFT JOIN DW_PRT.goal.brands b
             ON b.id = p.brand_id AND b.company_id = @CompanyId AND b.status = 'A'
         LEFT JOIN dbo.DimBrands db

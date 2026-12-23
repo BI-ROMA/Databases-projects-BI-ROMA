@@ -2,20 +2,20 @@
   dbo.sp_Update_Fact_Goals
   Origen  : DW_PRT.dw.Goals (cuota por periodo, sede y proveedor, cargada a mano desde el archivo de
             cuotas) y dbo.Fact_Sales (venta sin IGV, para repartirla)
-  Reglas  : - La cuota de cada sede y proveedor (y linea, si dw.Goals la trae) se reparte entre las
+  Reglas  : - La cuota de cada sede y proveedor (y clase, si dw.Goals la trae) se reparte entre las
               carteras y productos que vendieron ese proveedor en la sede, segun su venta sin IGV del
               periodo de pesos. SaleFactor = parte de la fila en su cuota; GoalxLine = GoalTotal *
-              SaleFactor; GoalTotal = cuota de la sede y proveedor (no se suma). La clase es la del
-              producto.
+              SaleFactor; GoalTotal = cuota de la sede y proveedor (no se suma). La clasificacion
+              (linea) es la del producto.
             - Periodo de pesos: el mes anterior a @Period si Fact_Sales tiene venta de ese mes; si no,
               el mismo @Period (p. ej. el primer mes de Pretoria). La sede de la venta es la de su
               territorio. Solo cuentan las combinaciones con venta positiva y con cartera.
             - Cuota de un proveedor sin venta en su sede (en el periodo de pesos): la parte de cada
               cartera sale de su venta total en la sede, y la de cada producto, de la venta del
-              proveedor (y linea) en todas las sedes. Si el proveedor no vendio en ninguna sede, va a
-              producto 0 y clase 0.
+              proveedor (y clase) en todas las sedes. Si el proveedor no vendio en ninguna sede, va a
+              producto 0 y clasificacion 0.
             - La cuota no tiene unidad: por unidad se analiza con la del producto (DimProducts); la
-              unidad de la linea (IdUnit) es solo de la venta y los pedidos.
+              unidad de cada renglon de venta o pedido (IdUnit) queda solo en esas tablas.
             - Mesa, canal, vendedor, supervisor y jefe de venta = los de la cartera en
               DimHistoryPortfolios de @Period; si la cartera no tiene foto, de DimPortfolios, DimTeams
               y DimSupervisors (como sp_Update_Fact_Sales). Equipo y territorio salen de la mesa.
@@ -72,7 +72,7 @@ BEGIN
         SELECT
             b.IdBranch,
             ISNULL(s.IdSupplier, 0)                                         AS IdSupplier,
-            NULLIF(LTRIM(RTRIM(g.LineCode)), '') COLLATE DATABASE_DEFAULT   AS LineCode,
+            NULLIF(LTRIM(RTRIM(g.ClassCode)), '') COLLATE DATABASE_DEFAULT   AS ClassCode,
             SUM(g.GoalTotal)                                                AS GoalTotal
         INTO #Goal
         FROM DW_PRT.dw.Goals g
@@ -81,17 +81,17 @@ BEGIN
         LEFT JOIN dbo.DimSuppliers s
             ON s.SupplierCode = g.SupplierCode COLLATE DATABASE_DEFAULT
         WHERE g.Period = @Period
-        GROUP BY b.IdBranch, ISNULL(s.IdSupplier, 0), NULLIF(LTRIM(RTRIM(g.LineCode)), '') COLLATE DATABASE_DEFAULT;
+        GROUP BY b.IdBranch, ISNULL(s.IdSupplier, 0), NULLIF(LTRIM(RTRIM(g.ClassCode)), '') COLLATE DATABASE_DEFAULT;
 
         IF EXISTS (SELECT 1 FROM #Goal g
-                   WHERE g.LineCode IS NULL
+                   WHERE g.ClassCode IS NULL
                      AND EXISTS (SELECT 1 FROM #Goal g2
                                  WHERE g2.IdBranch = g.IdBranch AND g2.IdSupplier = g.IdSupplier
-                                   AND g2.LineCode IS NOT NULL))
-            THROW 50020, 'DW_PRT.dw.Goals mezcla, para una misma sede y proveedor, cuota de todas las lineas y cuota de una linea.', 1;
+                                   AND g2.ClassCode IS NOT NULL))
+            THROW 50020, 'DW_PRT.dw.Goals mezcla, para una misma sede y proveedor, cuota de todas las clases y cuota de una clase.', 1;
 
         ----------------------------------------------------------------------------------------
-        -- PASO 4: venta del periodo de pesos por sede, cartera, proveedor, clase, producto y linea
+        -- PASO 4: venta del periodo de pesos por sede, cartera, proveedor, producto y clase
         ----------------------------------------------------------------------------------------
         SELECT
             t.IdBranch,
@@ -99,7 +99,7 @@ BEGIN
             f.IdSupplier,
             f.IdClassification,
             f.IdProduct,
-            c.Code_Line                                 AS LineCode,
+            c.ClassCode                                 AS ClassCode,
             CONVERT(float, SUM(f.TotalSaleWithoutIGV))  AS Sale
         INTO #Base
         FROM dbo.Fact_Sales f
@@ -110,11 +110,11 @@ BEGIN
         WHERE f.Period = @WeightPeriod
           AND t.IdBranch <> 0
           AND f.IdPortfolio <> 0
-        GROUP BY t.IdBranch, f.IdPortfolio, f.IdSupplier, f.IdClassification, f.IdProduct, c.Code_Line
+        GROUP BY t.IdBranch, f.IdPortfolio, f.IdSupplier, f.IdClassification, f.IdProduct, c.ClassCode
         HAVING SUM(f.TotalSaleWithoutIGV) > 0;
 
         ----------------------------------------------------------------------------------------
-        -- PASO 5: reparto normal (filas del proveedor en la sede, y de la linea si la cuota la trae)
+        -- PASO 5: reparto normal (filas del proveedor en la sede, y de la clase si la cuota la trae)
         ----------------------------------------------------------------------------------------
         SELECT
             g.IdBranch,
@@ -123,43 +123,43 @@ BEGIN
             b.IdClassification,
             b.IdProduct,
             g.GoalTotal,
-            b.Sale / SUM(b.Sale) OVER (PARTITION BY g.IdBranch, g.IdSupplier, g.LineCode) AS SaleFactor
+            b.Sale / SUM(b.Sale) OVER (PARTITION BY g.IdBranch, g.IdSupplier, g.ClassCode) AS SaleFactor
         INTO #Dist
         FROM #Goal g
         INNER JOIN #Base b
             ON  b.IdBranch = g.IdBranch
             AND b.IdSupplier = g.IdSupplier
-            AND (g.LineCode IS NULL OR b.LineCode = g.LineCode)
+            AND (g.ClassCode IS NULL OR b.ClassCode = g.ClassCode)
         WHERE g.IdBranch IS NOT NULL;
 
         ----------------------------------------------------------------------------------------
         -- PASO 6: reparto alterno (cuota sin venta del proveedor en su sede): cartera por su venta
-        --         total en la sede; producto por la venta del proveedor (y linea) en todas las sedes.
-        --         Sin venta del proveedor en ninguna sede: producto 0 y clase 0.
+        --         total en la sede; producto por la venta del proveedor (y clase) en todas las sedes.
+        --         Sin venta del proveedor en ninguna sede: producto 0 y clasificacion 0.
         ----------------------------------------------------------------------------------------
-        SELECT g.IdBranch, g.IdSupplier, g.LineCode, g.GoalTotal
+        SELECT g.IdBranch, g.IdSupplier, g.ClassCode, g.GoalTotal
         INTO #Alt
         FROM #Goal g
         WHERE g.IdBranch IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM #Base b
                           WHERE b.IdBranch = g.IdBranch
                             AND b.IdSupplier = g.IdSupplier
-                            AND (g.LineCode IS NULL OR b.LineCode = g.LineCode));
+                            AND (g.ClassCode IS NULL OR b.ClassCode = g.ClassCode));
 
         SELECT
             a.IdBranch,
             a.IdSupplier,
-            a.LineCode,
+            a.ClassCode,
             m.IdClassification,
             m.IdProduct,
-            m.Sale / SUM(m.Sale) OVER (PARTITION BY a.IdBranch, a.IdSupplier, a.LineCode) AS ProductFactor
+            m.Sale / SUM(m.Sale) OVER (PARTITION BY a.IdBranch, a.IdSupplier, a.ClassCode) AS ProductFactor
         INTO #AltMix
         FROM #Alt a
-        INNER JOIN (SELECT IdSupplier, IdClassification, IdProduct, LineCode, SUM(Sale) AS Sale
+        INNER JOIN (SELECT IdSupplier, IdClassification, IdProduct, ClassCode, SUM(Sale) AS Sale
                     FROM #Base
-                    GROUP BY IdSupplier, IdClassification, IdProduct, LineCode) m
+                    GROUP BY IdSupplier, IdClassification, IdProduct, ClassCode) m
             ON  m.IdSupplier = a.IdSupplier
-            AND (a.LineCode IS NULL OR m.LineCode = a.LineCode);
+            AND (a.ClassCode IS NULL OR m.ClassCode = a.ClassCode);
 
         INSERT INTO #Dist (IdBranch, IdPortfolio, IdSupplier, IdClassification, IdProduct, GoalTotal, SaleFactor)
         SELECT
@@ -169,7 +169,7 @@ BEGIN
             ISNULL(x.IdClassification, 0),
             ISNULL(x.IdProduct, 0),
             a.GoalTotal,
-            p.Sale / SUM(p.Sale) OVER (PARTITION BY a.IdBranch, a.IdSupplier, a.LineCode, x.IdProduct)
+            p.Sale / SUM(p.Sale) OVER (PARTITION BY a.IdBranch, a.IdSupplier, a.ClassCode, x.IdProduct)
                 * ISNULL(x.ProductFactor, 1)
         FROM #Alt a
         INNER JOIN (SELECT IdBranch, IdPortfolio, SUM(Sale) AS Sale
@@ -179,7 +179,7 @@ BEGIN
         LEFT JOIN #AltMix x
             ON  x.IdBranch = a.IdBranch
             AND x.IdSupplier = a.IdSupplier
-            AND ISNULL(x.LineCode, '') = ISNULL(a.LineCode, '');
+            AND ISNULL(x.ClassCode, '') = ISNULL(a.ClassCode, '');
 
         ----------------------------------------------------------------------------------------
         -- PASO 7: armar el hecho con la estructura de la cartera en el mes de la cuota

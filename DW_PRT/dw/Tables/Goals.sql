@@ -6,8 +6,8 @@
              Goal (PM0000001...), cruzado por nombre al cargar. Varios codigos del archivo pueden ir al
              mismo proveedor de Goal.
            - BranchCode = sede (DimBranches.BranchCode: CHI, JAE, PIU).
-           - LineCode = NULL: la cuota es de todas las lineas del proveedor. Con valor (Code_Line de
-             DimClassifications), solo de esa linea; p. ej. Nestle AL y Purina MA.
+           - ClassCode = NULL: la cuota es de todas las clases del proveedor. Con valor (la clase, nivel 1:
+             ClassCode de DimClassifications), solo de esa clase; p. ej. Nestle AL y Purina MA.
            - Datamart_Pretoria.dbo.sp_Update_Fact_Goals la reparte en Fact_Goals.
 ==================================================================================================*/
 CREATE TABLE [dw].[Goals] (
@@ -15,7 +15,7 @@ CREATE TABLE [dw].[Goals] (
     [SourceCode]   VARCHAR (10)    NOT NULL,
     [BranchCode]   VARCHAR (10)    NOT NULL,
     [SupplierCode] VARCHAR (20)    NOT NULL,
-    [LineCode]     VARCHAR (10)    NULL,
+    [ClassCode]    VARCHAR (10)    NULL,
     [GoalTotal]    NUMERIC (19, 6) NOT NULL,
     [CreateDate]   DATETIME        NULL,
     [UpdateDate]   DATETIME        NULL,

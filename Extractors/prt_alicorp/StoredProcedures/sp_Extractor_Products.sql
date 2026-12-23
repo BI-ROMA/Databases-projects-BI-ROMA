@@ -5,7 +5,7 @@
   Origen  : prt_alicorp.Extractor_Sale y prt_alicorp.Extractor_Stock (sin sus filas de titulos) y
             BI.Datamart_Pretoria.dbo.DimProducts, DimClassifications y DimBrands.
   Reglas  : - Correr despues de sp_Extractor_Sales y sp_Extractor_Stock.
-            - Categoria = nivel Category de DimClassifications (Code_Category / Name_Category).
+            - Categoria = la familia (nivel 2) de DimClassifications (FamilyCode / FamilyName).
             - Marca de DimBrands; sin marca (fila 0) -> 'M000000' / 'OTROS', como Roma.
             - COD_MATERIAL_PROVEEDOR = ProductCodeX (external_code de Goal, el codigo de Alicorp) y
               MATERIAL_PROVEEDOR el nombre del producto; si no hay codigo, los dos 'SIN ASIGNAR'.
@@ -43,7 +43,7 @@ BEGIN
 
     SELECT
         p.ProductCode, p.ProductName, p.ProductCodeX, p.IsActive, p.IdBrand,
-        c.Code_Category, c.Name_Category,
+        c.FamilyCode, c.FamilyName,
         b.BrandCode, b.BrandName
     INTO #d
     FROM BI.Datamart_Pretoria.dbo.DimProducts p
@@ -71,8 +71,8 @@ BEGIN
             @SendDate,
             p.ProductCode,
             d.ProductName,
-            d.Code_Category,
-            d.Name_Category,
+            d.FamilyCode,
+            d.FamilyName,
             'SIN ASIGNAR',
             'SIN ASIGNAR',
             IIF(ISNULL(d.IdBrand, 0) = 0, 'M000000', d.BrandCode),

@@ -1,24 +1,21 @@
 CREATE TABLE [dbo].[DimClassifications] (
-    [IdClassification]    SMALLINT      IDENTITY (0, 1) NOT NULL,
-    [ClassCode]           VARCHAR (50)  NOT NULL,
-    [ClassName]           VARCHAR (100) NULL,
-    [ClassificationLevel] TINYINT       NULL,
-    [Code_Line]           VARCHAR (50)  NULL,
-    [Name_Line]           VARCHAR (100) NULL,
-    [Code_Category]       VARCHAR (50)  NULL,
-    [Name_Category]       VARCHAR (100) NULL,
-    [Code_Family]         VARCHAR (50)  NULL,
-    [Name_Family]         VARCHAR (100) NULL,
-    [Code_Content]        VARCHAR (50)  NULL,
-    [Name_Content]        VARCHAR (100) NULL,
-    [IsActive]            CHAR (1)      NULL,
-    [CreateDate]          DATETIME      NULL,
-    [UpdateDate]          DATETIME      NULL
+    [IdClassification] SMALLINT      IDENTITY (0, 1) NOT NULL,
+    [ClassCode]        VARCHAR (50)  NULL,
+    [ClassName]        VARCHAR (100) NULL,
+    [FamilyCode]       VARCHAR (50)  NULL,
+    [FamilyName]       VARCHAR (100) NULL,
+    [SubfamilyCode]    VARCHAR (50)  NULL,
+    [SubfamilyName]    VARCHAR (100) NULL,
+    [LineCode]         VARCHAR (50)  NOT NULL,
+    [LineName]         VARCHAR (100) NULL,
+    [IsActive]         CHAR (1)      NULL,
+    [CreateDate]       DATETIME      NULL,
+    [UpdateDate]       DATETIME      NULL
 );
 GO
 
-CREATE UNIQUE NONCLUSTERED INDEX [PK_DimClassifications_ClassCode]
-    ON [dbo].[DimClassifications]([ClassCode] ASC);
+CREATE UNIQUE NONCLUSTERED INDEX [PK_DimClassifications_LineCode]
+    ON [dbo].[DimClassifications]([LineCode] ASC);
 GO
 
 ALTER TABLE [dbo].[DimClassifications]

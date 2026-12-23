@@ -68,20 +68,24 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
     Los SP ponen su `RunId` con `sp_set_session_context N'RunId'`; un cambio sin RunId es una correccion a mano.
 - Hechos: cada carga reemplaza el periodo entero (`@Period` = 'YYYYMM'); los jobs cargan el mes anterior y el actual.
   Si la tabla `dw` no tiene datos del periodo, el SP avisa con RAISERROR de nivel 10 y no borra nada.
-- Cuotas (`Fact_Goals`): la cuota del mes por sede y proveedor (y linea, si hace falta) se carga a mano en
-  `DW_PRT.dw.Goals` desde el archivo del area comercial; los codigos del archivo se cruzan por nombre con los
-  de Goal. `sp_Update_Fact_Goals @Period` la reparte por cartera y producto segun la venta sin IGV del mes anterior
-  (si no hay, la del mismo mes); la cuota de un proveedor sin venta en su sede va por la venta total de la sede
-  y la mezcla de productos del proveedor en las otras sedes (producto 0 solo si no vendio en ninguna). No va en
-  ningun job. `cube.Fact_Goals` solo expone `GoalxLine` (sin `GoalTotal` ni `SaleFactor`). La cuota no tiene
-  unidad: por unidad se analiza con la del producto (`cube.DimProducts`); la unidad de la linea de venta o
-  pedido queda solo en las tablas.
+- Cuotas (`Fact_Goals`): la cuota del mes por sede y proveedor (y clase, si hace falta: `dw.Goals.ClassCode`,
+  p. ej. Nestle AL y Purina MA) se carga a mano en `DW_PRT.dw.Goals` desde el archivo del area comercial; los
+  codigos del archivo se cruzan por nombre con los de Goal. `sp_Update_Fact_Goals @Period` la reparte por
+  cartera y producto segun la venta sin IGV del mes anterior (si no hay, la del mismo mes); la cuota de un
+  proveedor sin venta en su sede va por la venta total de la sede y la mezcla de productos del proveedor en las
+  otras sedes (producto 0 solo si no vendio en ninguna). No va en ningun job. `cube.Fact_Goals` solo expone
+  `GoalxLine` (sin `GoalTotal` ni `SaleFactor`). La cuota no tiene unidad: por unidad se analiza con la del
+  producto (`cube.DimProducts`); la unidad de cada renglon de venta o pedido queda solo en las tablas. La cuota
+  llega a la linea (nivel 4) porque se reparte por producto.
 - Lecturas de Goal (esquema `goal`): `company_id = 19` (`DECLARE @CompanyId bigint = 19`), `status = 'A'`
   y `deleted_at IS NULL` en las tablas que tienen esas columnas.
 - `CreateDate` y `UpdateDate` son DATETIME y, si el dato viene de Goal, salen de `created_at` y `updated_at`.
   Van siempre al final de la tabla, en ese orden (en Pretoria; Roma no se cambia).
 - Las unidades de medida se guardan como Id de `DimUnits` (`IdUnit`, `IdUnitMax`, `IdUnitMin`), cruzadas por
   codigo; lo que no cruza va a 0 'SIN UNIDAD'.
+- Clasificacion (`DimClassifications`): solo las de nivel 4 de Goal (la linea, que es la del producto), con sus
+  niveles en columnas: clase (1, `ClassCode`) > familia (2, `FamilyCode`) > subfamilia (3, `SubfamilyCode`) >
+  linea (4, `LineCode`, la llave). Un producto con una clasificacion de otro nivel va a 0.
 - Territorio (`DimTerritories`): la zona de venta de la mesa (`FER-CHI-CEN` -> `CHI-CEN`), no `goal.territories`.
   Los hechos llevan `IdTerritory` (el de su mesa) e `IdUbigeo` (el del cliente, sacado de su ultimo pedido).
 - Vistas del cubo tabular: esquema `cube` (`cube/Views/<Tabla>.sql`), una por dimension y por hecho, con el
