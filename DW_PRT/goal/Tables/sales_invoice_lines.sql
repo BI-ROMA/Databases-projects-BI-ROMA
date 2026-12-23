@@ -40,7 +40,13 @@ CREATE TABLE [goal].[sales_invoice_lines] (
     [promotion_discount]      DECIMAL (38, 8) NULL,
     [tax_affectation_code]    VARCHAR (MAX)   NULL,
     [price_before_discount]   DECIMAL (38, 8) NULL,
-    [pending_refund_quantity] DECIMAL (38, 8) NULL
+    [pending_refund_quantity] DECIMAL (38, 8) NULL,
+    [tax_code]                VARCHAR (MAX)   NULL,
+    [warehouse_id]            BIGINT          NULL,
+    [supplier_code]           VARCHAR (MAX)   NULL,
+    [supplier_name]           VARCHAR (MAX)   NULL,
+    [unit_of_measure_id]      BIGINT          NULL,
+    [distribution_center_id]  BIGINT          NULL
 );
 
 

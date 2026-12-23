@@ -74,7 +74,12 @@ CREATE TABLE [goal].[sales_invoices] (
     [electronic_submitted_at]     DATETIME        NULL,
     [credit_note_applied_amount]  DECIMAL (38, 8) NULL,
     [business_partner_address_id] BIGINT          NULL,
-    [promotional_discount_amount] DECIMAL (38, 8) NULL
+    [promotional_discount_amount] DECIMAL (38, 8) NULL,
+    [seller_id]                   BIGINT          NULL,
+    [portfolio_id]                BIGINT          NULL,
+    [territory_id]                BIGINT          NULL,
+    [customer_channel_id]         BIGINT          NULL,
+    [distribution_center_id]      BIGINT          NULL
 );
 
 

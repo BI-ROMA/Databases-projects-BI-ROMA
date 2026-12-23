@@ -203,7 +203,9 @@ CREATE TABLE [goal].[orders] (
     [requested_discount_amount]   DECIMAL (38, 8) NULL,
     [quality_check_completed_at]  DATETIME        NULL,
     [requested_discount_percent]  DECIMAL (38, 8) NULL,
-    [promotional_discount_amount] DECIMAL (38, 8) NULL
+    [promotional_discount_amount] DECIMAL (38, 8) NULL,
+    [branch_id]                   BIGINT          NULL,
+    [business_partner_id]         BIGINT          NULL
 );
 
 
