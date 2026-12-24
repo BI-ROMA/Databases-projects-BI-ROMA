@@ -17,6 +17,9 @@ como referencia, pero no se cambian: ni sus archivos, ni sus bases, objetos o jo
 Tampoco se tocan Datamart_Valeca ni DW_VAL, que estan en RBI y no son de este repositorio.
 `Extractors` tampoco: el esquema `prt_alicorp` lo creo Claude con un permiso puntual del usuario (2026-12-21);
 cualquier otro cambio en esa carpeta o en esa base necesita permiso de nuevo. Su horario lo maneja el usuario.
+Las tablas `prt_<proveedor>` son identicas a las del proveedor en Roma (mismas tablas, columnas, largos, nulos,
+fila de titulos y formato de numeros y fechas), aunque Pretoria no tenga el dato (compras: solo la fila de
+titulos): el envio es un paquete SSIS que se cae con cualquier diferencia. Se comprueba con `Compare-Extractor.ps1`.
 
 Pretoria copia la arquitectura y los nombres de Roma. Antes de crear algo en Pretoria, mirar como
 lo resuelve Roma y hacerlo igual, salvo que el usuario decida otra cosa.
@@ -141,6 +144,9 @@ Los jobs de Roma (`DW_SR3 Tables ...`, `ROMA Fact ...`) y de Valeca no se tocan.
 - `Build-Project.ps1 [-Projects ...]`: compila en una copia fuera de OneDrive.
 - `Compare-Project.ps1 [-Projects ...] [-Server RBI] [-Credential ...]`: compara proyecto contra servidor; solo lee.
   Compara columnas de tablas (y su orden) y el texto de SP, triggers, funciones y vistas; no compara indices ni restricciones.
+- `Compare-Extractor.ps1 -Schema prt_<proveedor> -Reference <Proveedor> [-Connection ...]`: compara, en Extractors
+  (192.168.2.53, credencial por defecto), las tablas de Pretoria con las de Roma: tablas, columnas, fila de titulos y
+  formato de numeros y fechas (los codigos `COD_*` no). Solo lee; sale 0 si todo esta igual.
 - `RbiTools.psm1`: `New-RbiConnection`, `Connect-Rbi` (con `-Server` y `-Credential` para otro servidor), `Invoke-Sql`, `Get-SqlValue`, `Get-SqlTable`, `Show-Query`, `Invoke-SqlFile`,
   `Undo-OpenTransaction`, `Get-PretoriaJobs`, `Get-RunningJobCount`, `Wait-JobWindow`, `Start-JobAndWait`.
   El ejemplo de uso esta al inicio del archivo.

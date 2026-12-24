@@ -6,6 +6,7 @@
   Reglas  : - Todos los dias de visita con nombre, mas una fila 'SIN ASIGNAR' (el valor que lleva la venta),
               como Roma.
             - ESTADO_DIAVISITA_SO = 'ACTIVO' o 'INACTIVO' segun DimVisitDay.IsActive; 'SIN ASIGNAR' es 'ACTIVO'.
+            - DIAVISITA_SO se corta a 50, el largo de Alicorp.Extractor_VisitDay de Roma (el envio es SSIS).
             - Lectura remota a una #temporal; luego TRUNCATE, titulos y datos en una transaccion.
   Uso     : EXEC prt_alicorp.sp_Extractor_VisitDay;   -- normalmente lo llama prt_alicorp.sp_Extractor_All
 ==================================================================================================*/
@@ -35,7 +36,7 @@ BEGIN
         VALUES ('FECHA_ENVIO', 'COD_DIAVISITA_SO', 'DIAVISITA_SO', 'ESTADO_DIAVISITA_SO');
 
         INSERT INTO prt_alicorp.Extractor_VisitDay (FECHA_ENVIO, COD_DIAVISITA_SO, DIAVISITA_SO, ESTADO_DIAVISITA_SO)
-        SELECT @SendDate, d.VisitDayCode, d.VisitDayName, IIF(d.IsActive = 'A', 'ACTIVO', 'INACTIVO')
+        SELECT @SendDate, d.VisitDayCode, LEFT(d.VisitDayName, 50), IIF(d.IsActive = 'A', 'ACTIVO', 'INACTIVO')
         FROM #d d
         ORDER BY d.VisitDayCode;
 

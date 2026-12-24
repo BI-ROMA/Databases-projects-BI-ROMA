@@ -14,6 +14,9 @@
             - RUTA_SO = codigo de cartera + ' - ' + nombre de la mesa (Pretoria no tiene nombre de cartera).
             - CONDICION_COMPRA = 'CONTADO' (todos los comprobantes de Goal son contado). Dia de visita,
               EAN y combo de fila 'SIN ASIGNAR' como Roma.
+            - Columnas, largos y nulos iguales a Alicorp.Extractor_Sale (el envio es un paquete SSIS):
+              los textos se cortan al largo de Roma, lo que va a una columna NOT NULL sin dato sale
+              'SIN ASIGNAR', y VTA_CANT_DIST y VTA_UNID_MINI llevan 6 decimales, como Roma.
             - Los cruces son LEFT JOIN: no se pierde ninguna linea de venta.
             - La lectura remota va a una #temporal fuera de la transaccion; despues, en una sola transaccion:
               TRUNCATE, fila de titulos y datos. Si no hay ventas, avisa (nivel 10) y deja la tabla como estaba.
@@ -115,10 +118,10 @@ BEGIN
         SELECT
             @SendDate,
             CONVERT(nvarchar(10), s.DocumentDate, 103),
-            s.CustomerCode,
-            s.CustomerName,
-            s.ProductCode,
-            s.ProductName,
+            ISNULL(s.CustomerCode, 'SIN ASIGNAR'),
+            LEFT(s.CustomerName, 150),
+            ISNULL(s.ProductCode, 'SIN ASIGNAR'),
+            LEFT(s.ProductName, 150),
             'SIN ASIGNAR',
             IIF(s.DocumentType = 'NC', 'D', 'V'),
             CASE s.DocumentType WHEN 'FT' THEN 'FA' WHEN 'BV' THEN 'BO' ELSE s.DocumentType END,
@@ -126,23 +129,23 @@ BEGIN
             s.Number,
             'PZA',
             'Piezas',
-            CONVERT(nvarchar(50), s.Quantity),
+            CONVERT(nvarchar(50), CONVERT(decimal(38, 6), s.Quantity)),
             CONVERT(nvarchar(50), s.TotalSaleWithoutIGV),
             CONVERT(nvarchar(50), CONVERT(decimal(19, 6), IIF(s.IsBonus = 1, s.Quantity * s.PriceBeforeDiscount, s.DiscountFWithoutIGV))),
             CONVERT(nvarchar(50), s.PriceBeforeDiscount),
             CONVERT(nvarchar(50), s.Pieces),
             CONVERT(nvarchar(50), CONVERT(decimal(19, 6), s.Quantity / NULLIF(s.Pieces, 0))),
-            CONVERT(nvarchar(50), s.Quantity),
+            CONVERT(nvarchar(50), CONVERT(decimal(38, 6), s.Quantity)),
             CONVERT(nvarchar(50), s.SellerCode),
             s.SellerName,
-            s.SupervisorCode,
+            ISNULL(s.SupervisorCode, 'SIN ASIGNAR'),
             s.SupervisorName,
-            s.SalesHeadCode,
+            ISNULL(s.SalesHeadCode, 'SIN ASIGNAR'),
             s.SalesHeadName,
-            s.TeamCode,
-            s.TeamName,
-            s.PortfolioCode,
-            CONCAT(s.PortfolioCode, ' - ', s.TeamName),
+            ISNULL(s.TeamCode, 'SIN ASIGNAR'),
+            ISNULL(s.TeamName, 'SIN ASIGNAR'),
+            ISNULL(s.PortfolioCode, 'SIN ASIGNAR'),
+            LEFT(CONCAT(s.PortfolioCode, ' - ', s.TeamName), 50),
             s.TerritoryCode,
             s.TerritoryName,
             'SIN ASIGNAR',
@@ -151,7 +154,7 @@ BEGIN
             IIF(s.IsBonus = 1, @Bonus, N'Producto'),
             s.Promotion,
             'CONTADO',
-            s.ChannelName
+            LEFT(s.ChannelName, 50)
         FROM #s s
         ORDER BY s.DocumentDate, s.Series, s.Number, s.Item;
 

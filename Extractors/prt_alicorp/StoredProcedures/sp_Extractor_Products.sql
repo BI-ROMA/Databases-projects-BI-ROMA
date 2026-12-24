@@ -11,6 +11,9 @@
               MATERIAL_PROVEEDOR el nombre del producto; si no hay codigo, los dos 'SIN ASIGNAR'.
               (Roma ponia el codigo y nombre del proveedor en todos los productos.)
             - ESTADO_MATERIAL_DIST = 'ACTIVO' o 'INACTIVO' segun DimProducts.IsActive.
+            - Columnas, largos y nulos iguales a Alicorp.Extractor_Products (el envio es un paquete SSIS):
+              marca y codigo del proveedor se cortan a 50; todas las columnas son NOT NULL, lo que no
+              tiene dato sale 'SIN ASIGNAR'.
             - TRUNCATE, titulos y datos en una transaccion. Sin productos, avisa (nivel 10) y no toca la tabla.
   Uso     : EXEC prt_alicorp.sp_Extractor_Products;   -- normalmente lo llama prt_alicorp.sp_Extractor_All
 ==================================================================================================*/
@@ -70,15 +73,15 @@ BEGIN
         SELECT
             @SendDate,
             p.ProductCode,
-            d.ProductName,
-            d.FamilyCode,
-            d.FamilyName,
+            ISNULL(d.ProductName, 'SIN ASIGNAR'),
+            ISNULL(d.FamilyCode, 'SIN ASIGNAR'),
+            ISNULL(d.FamilyName, 'SIN ASIGNAR'),
             'SIN ASIGNAR',
             'SIN ASIGNAR',
-            IIF(ISNULL(d.IdBrand, 0) = 0, 'M000000', d.BrandCode),
-            IIF(ISNULL(d.IdBrand, 0) = 0, 'OTROS', d.BrandName),
-            ISNULL(NULLIF(TRIM(d.ProductCodeX), ''), 'SIN ASIGNAR'),
-            IIF(NULLIF(TRIM(d.ProductCodeX), '') IS NULL, 'SIN ASIGNAR', d.ProductName),
+            ISNULL(IIF(ISNULL(d.IdBrand, 0) = 0, 'M000000', d.BrandCode), 'SIN ASIGNAR'),
+            ISNULL(LEFT(IIF(ISNULL(d.IdBrand, 0) = 0, 'OTROS', d.BrandName), 50), 'SIN ASIGNAR'),
+            LEFT(ISNULL(NULLIF(TRIM(d.ProductCodeX), ''), 'SIN ASIGNAR'), 50),
+            ISNULL(IIF(NULLIF(TRIM(d.ProductCodeX), '') IS NULL, 'SIN ASIGNAR', d.ProductName), 'SIN ASIGNAR'),
             'SIN ASIGNAR',
             'SIN ASIGNAR',
             'SIN ASIGNAR',

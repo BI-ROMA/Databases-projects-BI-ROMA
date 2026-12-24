@@ -7,7 +7,9 @@
             - Almacenes principales de cada sede (DimBranches.IdWarehouse).
             - La ultima foto de Fact_Stock hasta hoy (a las 23:00 es la de hoy, cargada a las 21:45).
               FECHA_INVENTARIO = la fecha de esa foto, no la de envio.
-            - Cantidades en piezas con los 2 decimales de Pretoria; cajas = UnitMaxStock.
+            - Columnas, largos y nulos iguales a Alicorp.Extractor_Stock (el envio es un paquete SSIS).
+            - Piezas (INV_CANT_DIST, STOCK_UNID_MINI) enteras, redondeadas, como Roma (Goal trae algunas
+              con fraccion); cajas = UnitMaxStock.
             - INV_ML_DIST sale de UnitMinValuedStock (hoy 0: Goal trae el costo de producto en 0).
             - Lectura remota a una #temporal; luego TRUNCATE, titulos y datos en una transaccion.
               Si no hay foto, avisa (nivel 10) y deja la tabla como estaba.
@@ -92,16 +94,16 @@ BEGIN
             @StockDate,
             s.WarehouseCode,
             s.WarehouseName,
-            s.ProductCode,
+            ISNULL(s.ProductCode, 'SIN ASIGNAR'),
             s.ProductName,
             'SIN ASIGNAR',
             'PZA',
             'Piezas',
-            CONVERT(nvarchar(50), s.UnitMinStock),
+            CONVERT(nvarchar(50), CONVERT(int, ROUND(s.UnitMinStock, 0))),
             CONVERT(nvarchar(50), s.UnitMinValuedStock),
             CONVERT(nvarchar(50), s.Pieces),
             CONVERT(nvarchar(50), s.UnitMaxStock),
-            CONVERT(nvarchar(50), s.UnitMinStock),
+            CONVERT(nvarchar(50), CONVERT(int, ROUND(s.UnitMinStock, 0))),
             'P',
             'Producto',
             'SIN ASIGNAR',

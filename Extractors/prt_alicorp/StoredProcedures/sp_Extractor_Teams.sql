@@ -4,7 +4,8 @@
             fila de titulos y una fila por mesa de la venta.
   Origen  : prt_alicorp.Extractor_Sale, sin su fila de titulos.
   Reglas  : - Correr despues de sp_Extractor_Sales.
-            - Mesas distintas de la venta (COD_MESA_SO, MESA_SO), todas 'ACTIVO'.
+            - Mesas distintas de la venta (COD_MESA_SO, MESA_SO), todas 'ACTIVO'. MESA_SO se corta a 50,
+              el largo de Alicorp.Extractor_Teams de Roma (el envio es un paquete SSIS).
             - TRUNCATE, titulos primero y datos despues, en una transaccion (en Roma los titulos iban al
               final). Sin mesas, avisa (nivel 10) y no toca la tabla.
   Uso     : EXEC prt_alicorp.sp_Extractor_Teams;   -- normalmente lo llama prt_alicorp.sp_Extractor_All
@@ -41,7 +42,7 @@ BEGIN
         VALUES ('FECHA_ENVIO', 'COD_MESA_SO', 'MESA_SO', 'ESTADO_MESA_SO');
 
         INSERT INTO prt_alicorp.Extractor_Teams (FECHA_ENVIO, COD_MESA_SO, MESA_SO, ESTADO_MESA_SO)
-        SELECT @SendDate, k.COD_MESA_SO, k.MESA_SO, 'ACTIVO'
+        SELECT @SendDate, k.COD_MESA_SO, LEFT(k.MESA_SO, 50), 'ACTIVO'
         FROM #k k
         ORDER BY k.COD_MESA_SO;
 

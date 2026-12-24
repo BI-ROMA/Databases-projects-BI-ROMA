@@ -8,6 +8,8 @@
             - FFVV = grupo de mesas (TeamGroupCode / TeamGroupName) de la mesa de la ultima venta del
               vendedor; codigo y nombre del mismo nivel (en Roma eran de niveles distintos).
             - ESTADO_VENDEDOR_SO = 'ACTIVO' o 'INACTIVO' segun DimSellers.IsActive. Telefono 'SIN ASIGNAR'.
+            - Columnas, largos y nulos iguales a Alicorp.Extractor_Sellers (el envio es un paquete SSIS):
+              FFVV_SO se corta a 50 y COD_FFVV_SO sin dato sale 'SIN ASIGNAR'.
             - TRUNCATE, titulos y datos en una transaccion. Sin vendedores, avisa (nivel 10) y no toca la tabla.
   Uso     : EXEC prt_alicorp.sp_Extractor_Sellers;   -- normalmente lo llama prt_alicorp.sp_Extractor_All
 ==================================================================================================*/
@@ -72,8 +74,8 @@ BEGIN
             v.SellerCode,
             s.SellerName,
             s.IDNumber,
-            t.TeamGroupCode,
-            t.TeamGroupName,
+            ISNULL(t.TeamGroupCode, 'SIN ASIGNAR'),
+            LEFT(t.TeamGroupName, 50),
             IIF(s.IsActive = 'A', 'ACTIVO', 'INACTIVO'),
             'SIN ASIGNAR'
         FROM #v v

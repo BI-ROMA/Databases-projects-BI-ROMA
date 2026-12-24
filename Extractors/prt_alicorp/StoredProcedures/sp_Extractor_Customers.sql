@@ -10,7 +10,9 @@
             - DimCustomers tiene una fila por cliente y direccion: se usa una por cliente, la activa de
               menor codigo de domicilio (la 001).
             - Direccion (sin ';', como Roma), latitud, longitud (7 decimales) y telefono salen de esa
-              fila; si no los tiene, 'SIN ASIGNAR'.
+              fila; si no los tiene, 'SIN ASIGNAR' (latitud y longitud, '0', como Roma).
+            - Columnas, largos y nulos iguales a Alicorp.Extractor_Customers (el envio es un paquete SSIS):
+              canal y giro se cortan a 50, y lo que va a una columna NOT NULL sin dato sale 'SIN ASIGNAR'.
             - Correo, subcanal y transportista: 'SIN ASIGNAR' (decision del usuario).
             - COD_GIRO_NEGOCIO = BusinessTypeCode (en Roma eran las 3 primeras letras del nombre).
             - ESTADO_CLIENTE_SO = 'ACTIVO' o 'INACTIVO' segun DimCustomers.IsActive.
@@ -105,24 +107,24 @@ BEGIN
             d.IDTypeCode,
             d.IDTypeName,
             d.IDNumber,
-            ch.ChannelCode,
-            c.ChannelName,
+            ISNULL(ch.ChannelCode, 'SIN ASIGNAR'),
+            ISNULL(LEFT(c.ChannelName, 50), 'SIN ASIGNAR'),
             'SIN ASIGNAR',
             'SIN ASIGNAR',
             d.BusinessTypeCode,
-            d.BusinessTypeName,
+            ISNULL(LEFT(d.BusinessTypeName, 50), 'SIN ASIGNAR'),
             'PER',
             'PERU',
-            d.DepartamentCode,
-            d.DepartamentName,
-            d.ProvinceCode,
-            d.ProvinceName,
-            d.DistrictCode,
-            d.DistrictName,
+            COALESCE(d.DepartamentCode, 'SIN ASIGNAR'),   -- COALESCE: el codigo es CHAR(2) e ISNULL lo cortaria
+            ISNULL(d.DepartamentName, 'SIN ASIGNAR'),
+            COALESCE(d.ProvinceCode, 'SIN ASIGNAR'),
+            ISNULL(d.ProvinceName, 'SIN ASIGNAR'),
+            COALESCE(d.DistrictCode, 'SIN ASIGNAR'),
+            ISNULL(d.DistrictName, 'SIN ASIGNAR'),
             ISNULL(NULLIF(REPLACE(d.AddressName, ';', ''), ''), 'SIN ASIGNAR'),
             IIF(d.IsActive = 'A', 'ACTIVO', 'INACTIVO'),
-            ISNULL(CONVERT(nvarchar(50), TRY_CONVERT(decimal(11, 7), d.Latitude)), 'SIN ASIGNAR'),
-            ISNULL(CONVERT(nvarchar(50), TRY_CONVERT(decimal(11, 7), d.Longitude)), 'SIN ASIGNAR'),
+            ISNULL(CONVERT(nvarchar(50), TRY_CONVERT(decimal(11, 7), d.Latitude)), '0'),
+            ISNULL(CONVERT(nvarchar(50), TRY_CONVERT(decimal(11, 7), d.Longitude)), '0'),
             ISNULL(d.Phone, 'SIN ASIGNAR'),
             'SIN ASIGNAR',
             'SIN ASIGNAR',
