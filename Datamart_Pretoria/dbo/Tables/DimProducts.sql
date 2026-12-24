@@ -2,6 +2,7 @@ CREATE TABLE [dbo].[DimProducts] (
     [IdProduct]           SMALLINT        IDENTITY (1, 1) NOT NULL,
     [ProductCode]         VARCHAR (20)    NOT NULL,
     [ProductName]         VARCHAR (250)   NULL,
+    [ProductContent]      VARCHAR (30)    NULL,
     [IdClassification]    SMALLINT        NOT NULL,
     [IdSupplier]          SMALLINT        NOT NULL,
     [IdBrand]             SMALLINT        NULL,

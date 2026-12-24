@@ -83,6 +83,9 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   Van siempre al final de la tabla, en ese orden (en Pretoria; Roma no se cambia).
 - Las unidades de medida se guardan como Id de `DimUnits` (`IdUnit`, `IdUnitMax`, `IdUnitMin`), cruzadas por
   codigo; lo que no cruza va a 0 'SIN UNIDAD'.
+- Contenido (`DimProducts.ProductContent`): Goal no lo tiene, sale del nombre. Es la primera medida (numero + GR, ML,
+  KG, LT, MT u OZ: `400 ML`, `1.3 KG`; en un pack, la del producto principal) o, si no hay, el primer conteo `x N`
+  (`3 UND`, `4 ROLLOS`); sin ninguno, NULL ('SIN CONTENIDO' en el cubo). El SP solo lo llena si esta en NULL.
 - Clasificacion (`DimClassifications`): solo las de nivel 4 de Goal (la linea, que es la del producto), con sus
   niveles en columnas: clase (1, `ClassCode`) > familia (2, `FamilyCode`) > subfamilia (3, `SubfamilyCode`) >
   linea (4, `LineCode`, la llave). Un producto con una clasificacion de otro nivel va a 0.
