@@ -1,10 +1,11 @@
 <#
 Escribe los archivos de un extractor de Pretoria (prt_<proveedor>, en la base Extractors) como los de Roma:
-un juego por zona de venta, en <OutputPath>\<Schema>\<yyyymmdd>\<zona>\. Solo lee la base; no cambia nada.
+un juego por zona de venta, en <OutputPath>\<Schema>\<yyyymmdd>\<sede>\. Solo lee la base; no cambia nada.
+La carpeta lleva el nombre de la sede, no su codigo (DimTerritories.TerritoryName: CHICLAYO, CHICLAYO PROVINCIAS).
 Sirve mientras no exista el paquete SSIS de Pretoria.
 
   .\tools\Export-Extractor.ps1 -Schema prt_alicorp
-  .\tools\Export-Extractor.ps1 -Schema prt_alicorp -Zones CHI-CEN, CHI-PRO -OutputPath D:\Envios
+  .\tools\Export-Extractor.ps1 -Schema prt_alicorp -Zones CHI-CEN, 'JAEN PROVINCIAS' -OutputPath D:\Envios   # codigo o nombre
 
 Cada juego (como el de Roma, p. ej. el de Ica):
   - Ventas: solo las de la zona (COD_ZONA_SO).
@@ -26,7 +27,7 @@ Conexion: -Server/-Database con login SQL (-Credential; por defecto el de $env:U
 param(
     [Parameter(Mandatory)][ValidatePattern('^\w+$')][string]$Schema,
     [string]$OutputPath = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Extractores'),
-    [ValidatePattern('^[\w-]+$')][string[]]$Zones,
+    [ValidatePattern('^[\w -]+$')][string[]]$Zones,
     [ValidatePattern('^\w+\.\w+$')][string]$Source = 'BI.Datamart_Pretoria',
     [string]$Server = '192.168.2.53',
     [string]$Database = 'Extractors',
@@ -80,11 +81,19 @@ JOIN $Source.dbo.DimWarehouses w ON w.IdWarehouse = b.IdWarehouse
 WHERE t.IdTerritory > 0 AND t.IsActive = 'A'
 ORDER BY t.TerritoryCode
 "@
-    $allZones = @($zoneTable.Rows | ForEach-Object { [pscustomobject]@{ Code = [string]$_.ZoneCode; Name = [string]$_.ZoneName; Warehouse = [string]$_.WarehouseCode } })
+    # Carpeta = nombre de la sede, sin los caracteres que Windows no acepta en un nombre de carpeta
+    $invalid = [System.IO.Path]::GetInvalidFileNameChars()
+    $allZones = @($zoneTable.Rows | ForEach-Object {
+        $folder = ([string]$_.ZoneName).Trim()
+        foreach ($c in $invalid) { $folder = $folder.Replace([string]$c, '_') }
+        [pscustomobject]@{ Code = [string]$_.ZoneCode; Name = [string]$_.ZoneName; Folder = $folder; Warehouse = [string]$_.WarehouseCode }
+    })
+    $dup = @($allZones | Group-Object Folder | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
+    if ($dup) { throw "Dos zonas con el mismo nombre de sede (irian a la misma carpeta): $($dup -join ', ')." }
     if ($Zones) {
-        $unknown = @($Zones | Where-Object { $_ -notin $allZones.Code })
+        $unknown = @($Zones | Where-Object { $_ -notin $allZones.Code -and $_ -notin $allZones.Name })
         if ($unknown) { throw "Zonas que no estan activas en $Source.dbo.DimTerritories: $($unknown -join ', ')." }
-        $runZones = @($allZones | Where-Object { $_.Code -in $Zones })
+        $runZones = @($allZones | Where-Object { $_.Code -in $Zones -or $_.Name -in $Zones })
     } else { $runZones = $allZones }
 
     # Cada tabla se lee una vez y cada fila se arma una vez como linea del archivo
@@ -125,7 +134,7 @@ $baseDir = Join-Path (Join-Path $OutputPath $Schema) $sendDate.ToString('yyyyMMd
 $enc = New-Object System.Text.UTF8Encoding($false)
 $written = New-Object System.Collections.Generic.List[object]
 foreach ($z in $runZones) {
-    $dir = Join-Path $baseDir $z.Code
+    $dir = Join-Path $baseDir $z.Folder
     [void](New-Item -ItemType Directory -Force $dir)
     foreach ($tName in $layout.Keys) {
         $d = $data[$tName]
@@ -173,12 +182,12 @@ if (-not $Zones) {
 
 "Archivos en $baseDir (FECHA_ENVIO $($sendDate.ToString('dd/MM/yyyy'))). Filas de datos por juego, sin la de titulos:"
 $matrix = foreach ($z in $runZones) {
-    $o = [ordered]@{ Zona = $z.Code; Almacen = $z.Warehouse }
+    $o = [ordered]@{ Zona = $z.Code; Sede = $z.Folder; Almacen = $z.Warehouse }
     foreach ($f in @($written | Where-Object { $_.Zone -eq $z.Code })) { $o[$f.File] = $f.Rows }
     [pscustomobject]$o
 }
 # Con las columnas nombradas: sin -Property, Format-Table muestra solo las 10 primeras
-$props = @('Zona', 'Almacen') + @($layout.Values | ForEach-Object { $_.File })
+$props = @('Zona', 'Sede', 'Almacen') + @($layout.Values | ForEach-Object { $_.File })
 ($matrix | Format-Table -Property $props -AutoSize | Out-String -Width 500).Trim()
 ''
 if ($errors.Count) {
