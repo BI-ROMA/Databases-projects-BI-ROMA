@@ -150,7 +150,7 @@ Los jobs de Roma (`DW_SR3 Tables ...`, `ROMA Fact ...`) y de Valeca no se tocan.
 - `Export-Extractor.ps1 -Schema prt_<proveedor> [-Zones ...] [-OutputPath ...]`: escribe los archivos de un extractor de
   Pretoria como los de Roma (nombres, UTF-8 sin BOM, `;`, CRLF, titulos primero), un juego por zona de venta: la venta de
   la zona, el stock y las compras del almacen de su sede, y los maestros completos. Van a
-  `Documentos\Extractores\<esquema>\<yyyymmdd>\<sede>` (carpeta con el nombre de la sede, p. ej. `CHICLAYO PROVINCIAS`, no
+  `Documentos\Extractores\<PROVEEDOR>\<yyyymmdd>\<sede>` (`ALICORP`; la sede por su nombre, p. ej. `CHICLAYO PROVINCIAS`, no
   su codigo). Solo lee; sirve mientras no exista el paquete SSIS de Pretoria.
 - `RbiTools.psm1`: `New-RbiConnection`, `Connect-Rbi` (con `-Server` y `-Credential` para otro servidor), `Invoke-Sql`, `Get-SqlValue`, `Get-SqlTable`, `Show-Query`, `Invoke-SqlFile`,
   `Undo-OpenTransaction`, `Get-PretoriaJobs`, `Get-RunningJobCount`, `Wait-JobWindow`, `Start-JobAndWait`.

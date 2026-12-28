@@ -1,6 +1,7 @@
 <#
 Escribe los archivos de un extractor de Pretoria (prt_<proveedor>, en la base Extractors) como los de Roma:
-un juego por zona de venta, en <OutputPath>\<Schema>\<yyyymmdd>\<sede>\. Solo lee la base; no cambia nada.
+un juego por zona de venta, en <OutputPath>\<PROVEEDOR>\<yyyymmdd>\<sede>\. Solo lee la base; no cambia nada.
+La carpeta del proveedor es el esquema sin el prefijo prt_, en mayusculas (prt_alicorp -> ALICORP).
 La carpeta lleva el nombre de la sede, no su codigo (DimTerritories.TerritoryName: CHICLAYO, CHICLAYO PROVINCIAS).
 Sirve mientras no exista el paquete SSIS de Pretoria.
 
@@ -128,7 +129,8 @@ ORDER BY t.TerritoryCode
 
 if ($sendDates.Count -gt 1) { throw "Las tablas no son de la misma carga: FECHA_ENVIO $($sendDates.Keys -join ', '). Espera a que termine sp_Extractor_All." }
 $sendDate = if ($sendDates.Count -eq 1) { [datetime]::ParseExact(@($sendDates.Keys)[0], 'dd/MM/yyyy', $null) } else { Get-Date }
-$baseDir = Join-Path (Join-Path $OutputPath $Schema) $sendDate.ToString('yyyyMMdd')
+$supplierFolder = ($Schema -replace '^prt_', '').ToUpper()
+$baseDir = Join-Path (Join-Path $OutputPath $supplierFolder) $sendDate.ToString('yyyyMMdd')
 
 # Escribir un juego por zona
 $enc = New-Object System.Text.UTF8Encoding($false)
