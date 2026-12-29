@@ -3,8 +3,10 @@
   Origen  : DW_PRT.goal.branches (sedes), solo company_id = 19 y status = 'A'
   Requiere: DimWarehouses
   Fila 0  : 'SIN SEDE'
-  Almacen : IdWarehouse = almacen principal de la sede (codigo que termina en PR1 y nombre corto
-            'ALMACEN <SEDE>'). Lo usan los hechos de ventas cuando el pedido no trae almacen.
+  Almacen : IdWarehouse = almacen principal de la sede: codigo que termina en PR1 y el nombre de la
+            sede como palabra en el nombre de Goal ('Alm. Chiclayo Principal' es de CHICLAYO). Goal no
+            dice de que sede es cada almacen; con esta regla una sede nueva toma su principal sola.
+            Lo usan los hechos de ventas cuando el pedido no trae almacen.
             Solo se llena si esta en NULL, asi que respeta lo corregido a mano.
   Principal: llena DimWarehouses.IsMain en cada corrida: 'Y' el almacen de alguna sede (IdWarehouse),
             'N' el resto y la fila 0. Si se corrige IdWarehouse a mano, IsMain lo sigue.
@@ -105,7 +107,9 @@ BEGIN
           AND NOT EXISTS (SELECT 1 FROM #GoalBranches s WHERE s.BranchCode = d.BranchCode);
 
         ----------------------------------------------------------------------------------------
-        -- PASO 6: almacen principal de la sede, solo donde esta en NULL (respeta lo manual)
+        -- PASO 6: almacen principal de la sede, solo donde esta en NULL (respeta lo manual).
+        --         El nombre de la sede va como palabra completa (sin tildes ni mayusculas): asi
+        --         ICA no toma 'Alm. Huancavelica Principal'. Si hay dos, el de menor Id.
         ----------------------------------------------------------------------------------------
         UPDATE d
             SET d.IdWarehouse = CASE WHEN d.IdBranch = 0 THEN 0 ELSE w.IdWarehouse END
@@ -115,8 +119,8 @@ BEGIN
             FROM dbo.DimWarehouses x
             WHERE x.WarehouseCode LIKE '%PR1'
               AND x.Active = 'A'
-              AND x.WarehouseNameShort COLLATE Latin1_General_CI_AI
-                  = ('ALMACEN ' + d.BranchName) COLLATE Latin1_General_CI_AI
+              AND (' ' + REPLACE(x.WarehouseName, '.', ' ') + ' ') COLLATE Latin1_General_CI_AI
+                  LIKE ('% ' + d.BranchName + ' %') COLLATE Latin1_General_CI_AI
             ORDER BY x.IdWarehouse
         ) w
         WHERE d.IdWarehouse IS NULL
