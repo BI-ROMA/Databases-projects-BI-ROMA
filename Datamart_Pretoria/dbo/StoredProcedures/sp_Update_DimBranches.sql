@@ -1,7 +1,7 @@
 /*==================================================================================================
   dbo.sp_Update_DimBranches
   Origen  : DW_PRT.goal.branches (sedes), solo company_id = 19 y status = 'A'
-  Requiere: DimUbigeos (sin dato -> Id 0) y DimWarehouses
+  Requiere: DimWarehouses
   Fila 0  : 'SIN SEDE'
   Almacen : IdWarehouse = almacen principal de la sede (codigo que termina en PR1 y nombre corto
             'ALMACEN <SEDE>'). Lo usan los hechos de ventas cuando el pedido no trae almacen.
@@ -26,26 +26,20 @@ BEGIN
         CREATE TABLE #GoalBranches (
             BranchCode varchar(20)  COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
             BranchName varchar(100) COLLATE DATABASE_DEFAULT NULL,
-            IdUbigeo   smallint     NOT NULL,
             CreateDate datetime     NULL,
             UpdateDate datetime     NULL,
             IsActive   char(1)      COLLATE DATABASE_DEFAULT NOT NULL
         );
 
         INSERT INTO #GoalBranches (
-            BranchCode, BranchName, IdUbigeo, CreateDate, UpdateDate, IsActive)
+            BranchCode, BranchName, CreateDate, UpdateDate, IsActive)
         SELECT
             TRIM(b.code),
             LEFT(TRIM(b.name), 100),
-            ISNULL(du.IdUbigeo, 0),
             b.created_at,
             b.updated_at,
             'A'
         FROM DW_PRT.goal.branches b
-        LEFT JOIN DW_PRT.goal.ubigeos u
-            ON u.id = b.ubigeo_id AND u.status = 'A'
-        LEFT JOIN dbo.DimUbigeos du
-            ON du.UbigeoCode = TRIM(u.code) COLLATE DATABASE_DEFAULT
         WHERE b.company_id = @CompanyId
           AND b.status = 'A'
           AND NULLIF(TRIM(b.code), '') IS NOT NULL;
@@ -59,9 +53,9 @@ BEGIN
         BEGIN
             SET IDENTITY_INSERT dbo.DimBranches ON;
             INSERT INTO dbo.DimBranches (
-                IdBranch, BranchCode, BranchName, IdUbigeo, IsActive, IdWarehouse)
+                IdBranch, BranchCode, BranchName, IsActive, IdWarehouse)
             VALUES (
-                0, '-', 'SIN SEDE', 0, 'A', 0);
+                0, '-', 'SIN SEDE', 'A', 0);
             SET IDENTITY_INSERT dbo.DimBranches OFF;
         END
 
@@ -69,9 +63,9 @@ BEGIN
         -- PASO 3: insertar las filas nuevas
         ----------------------------------------------------------------------------------------
         INSERT INTO dbo.DimBranches (
-            BranchCode, BranchName, IdUbigeo, CreateDate, UpdateDate, IsActive)
+            BranchCode, BranchName, CreateDate, UpdateDate, IsActive)
         SELECT
-            s.BranchCode, s.BranchName, s.IdUbigeo, s.CreateDate, s.UpdateDate, s.IsActive
+            s.BranchCode, s.BranchName, s.CreateDate, s.UpdateDate, s.IsActive
         FROM #GoalBranches s
         WHERE NOT EXISTS (
             SELECT 1 FROM dbo.DimBranches d
@@ -83,16 +77,15 @@ BEGIN
         ----------------------------------------------------------------------------------------
         UPDATE d
             SET d.BranchName = s.BranchName,
-                d.IdUbigeo   = s.IdUbigeo,
                 d.CreateDate = s.CreateDate,
                 d.UpdateDate = s.UpdateDate,
                 d.IsActive   = s.IsActive
         FROM dbo.DimBranches d
         INNER JOIN #GoalBranches s ON s.BranchCode = d.BranchCode
         WHERE NOT EXISTS (
-            SELECT d.BranchName, d.IdUbigeo, d.CreateDate, d.UpdateDate, d.IsActive
+            SELECT d.BranchName, d.CreateDate, d.UpdateDate, d.IsActive
             INTERSECT
-            SELECT s.BranchName, s.IdUbigeo, s.CreateDate, s.UpdateDate, s.IsActive
+            SELECT s.BranchName, s.CreateDate, s.UpdateDate, s.IsActive
         );
 
         ----------------------------------------------------------------------------------------

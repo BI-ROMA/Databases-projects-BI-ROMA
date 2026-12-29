@@ -70,7 +70,7 @@ BEGIN
         ( 7, 'sp_Update_DimWarehouses',       0),
         ( 8, 'sp_Update_DimVisitDay',         0),
         ( 9, 'sp_Update_DimUbigeos',          0),
-        (10, 'sp_Update_DimBranches',         0),  -- requiere DimUbigeos
+        (10, 'sp_Update_DimBranches',         0),  -- requiere DimWarehouses
         (11, 'sp_Update_DimTerritories',      0),  -- requiere DimBranches
         (12, 'sp_Update_DimChannels',         0),
         (13, 'sp_Update_DimTeamGroups',       0),
