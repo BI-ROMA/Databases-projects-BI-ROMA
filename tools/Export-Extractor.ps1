@@ -54,6 +54,19 @@ $Layouts = @{
         Extractor_Sale        = @{ File = 'VENTA_SO'; Zone = 'COD_ZONA_SO' }
         Extractor_Zones       = @{ File = 'ZONA_SO' }
     }
+    # Romex: el mismo formato y nombres que Alicorp, sin compras ni jefes de venta (no tiene esas tablas)
+    prt_romex = [ordered]@{
+        Extractor_Customers   = @{ File = 'CLIENTE_SO' }
+        Extractor_VisitDay    = @{ File = 'DIAVISITA_SO' }
+        Extractor_Stock       = @{ File = 'INVENTARIO'; Warehouse = 'COD_ALMACEN_DIST' }
+        Extractor_Products    = @{ File = 'MATERIAL' }
+        Extractor_Teams       = @{ File = 'MESA_SO' }
+        Extractor_Portfolios  = @{ File = 'RUTA_SO' }
+        Extractor_Supervisors = @{ File = 'SUPERVISOR_SO' }
+        Extractor_Sellers     = @{ File = 'VENDEDOR_SO' }
+        Extractor_Sale        = @{ File = 'VENTA_SO'; Zone = 'COD_ZONA_SO' }
+        Extractor_Zones       = @{ File = 'ZONA_SO' }
+    }
 }
 $layout = $Layouts[$Schema]
 if (-not $layout) { throw "No hay nombres de archivo para el esquema $Schema; agregalo en `$Layouts." }

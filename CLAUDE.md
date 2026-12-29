@@ -9,13 +9,13 @@ publicados en el servidor **RBI**. Se trabaja en espanol con el usuario.
 | `Datamart_Roma` | Datamart_Roma | Datamart de Roma; lee DW_SR3 |
 | `DW_PRT` | DW_PRT | Copia de Goal que carga Airbyte (esquema `goal`) y tablas intermedias (`dw`: Orders, Sales, Stock, y Goals, las cuotas que se cargan a mano) |
 | `Datamart_Pretoria` | Datamart_Pretoria | Datamart de Pretoria; lee DW_PRT (referencia de proyecto) |
-| `Extractors` | Extractors, en el servidor 192.168.2.53 | Tablas que se envian a cada proveedor, un esquema por proveedor. Los de Roma leen `BI.Datamart_Roma`; los de Pretoria (`prt_<proveedor>`, hoy `prt_alicorp`) leen `BI.Datamart_Pretoria` |
+| `Extractors` | Extractors, en el servidor 192.168.2.53 | Tablas que se envian a cada proveedor, un esquema por proveedor. Los de Roma leen `BI.Datamart_Roma`; los de Pretoria (`prt_<proveedor>`, hoy `prt_alicorp` y `prt_romex`) leen `BI.Datamart_Pretoria` |
 | `tools` | - | Scripts de PowerShell para compilar, comparar y desplegar (ver abajo) |
 
 **Alcance de Claude: solo `DW_PRT`, `Datamart_Pretoria` y `tools`.** `DW_SR3` y `Datamart_Roma` se leen
 como referencia, pero no se cambian: ni sus archivos, ni sus bases, objetos o jobs en RBI (regla del usuario).
 Tampoco se tocan Datamart_Valeca ni DW_VAL, que estan en RBI y no son de este repositorio.
-`Extractors` tampoco: el esquema `prt_alicorp` lo creo Claude con un permiso puntual del usuario (2026-12-21);
+`Extractors` tampoco: los esquemas `prt_alicorp` (2026-12-21) y `prt_romex` (2026-12-28) los creo Claude con un permiso puntual del usuario;
 cualquier otro cambio en esa carpeta o en esa base necesita permiso de nuevo. Su horario lo maneja el usuario.
 Las tablas `prt_<proveedor>` son identicas a las del proveedor en Roma (mismas tablas, columnas, largos, nulos,
 fila de titulos y formato de numeros y fechas), aunque Pretoria no tenga el dato (compras: solo la fila de
@@ -150,7 +150,7 @@ Los jobs de Roma (`DW_SR3 Tables ...`, `ROMA Fact ...`) y de Valeca no se tocan.
 - `Export-Extractor.ps1 -Schema prt_<proveedor> [-Zones ...] [-OutputPath ...]`: escribe los archivos de un extractor de
   Pretoria como los de Roma (nombres, UTF-8 sin BOM, `;`, CRLF, titulos primero), un juego por zona de venta: la venta de
   la zona, el stock y las compras del almacen de su sede, y los maestros completos. Van a
-  `Documentos\Extractores\<PROVEEDOR>\<yyyymmdd>\<sede>` (`ALICORP`; la sede por su nombre, p. ej. `CHICLAYO PROVINCIAS`, no
+  `Documentos\Extractores\<PROVEEDOR>\<yyyymmdd>\<sede>` (`ALICORP`, `ROMEX`; la sede por su nombre, p. ej. `CHICLAYO PROVINCIAS`, no
   su codigo). Solo lee; sirve mientras no exista el paquete SSIS de Pretoria.
 - `RbiTools.psm1`: `New-RbiConnection`, `Connect-Rbi` (con `-Server` y `-Credential` para otro servidor), `Invoke-Sql`, `Get-SqlValue`, `Get-SqlTable`, `Show-Query`, `Invoke-SqlFile`,
   `Undo-OpenTransaction`, `Get-PretoriaJobs`, `Get-RunningJobCount`, `Wait-JobWindow`, `Start-JobAndWait`.
