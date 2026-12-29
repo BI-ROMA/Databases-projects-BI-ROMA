@@ -1,12 +1,15 @@
 CREATE TABLE [dbo].[DimPortfolios] (
-    [IdPortfolio]   SMALLINT     IDENTITY (0, 1) NOT NULL,
-    [PortfolioCode] VARCHAR (20) NOT NULL,
-    [IdTeam]        SMALLINT     NOT NULL,
-    [IdChannel]     SMALLINT     NOT NULL,
-    [IdSeller]      SMALLINT     NOT NULL,
-    [IsActive]      CHAR (1)     NULL,
-    [CreateDate]    DATETIME     NULL,
-    [UpdateDate]    DATETIME     NULL
+    [IdPortfolio]    SMALLINT     IDENTITY (0, 1) NOT NULL,
+    [PortfolioCode]  VARCHAR (20) NOT NULL,
+    [IdTeam]         SMALLINT     NOT NULL,
+    [IdChannel]      SMALLINT     NOT NULL,
+    [IdSeller]       SMALLINT     NOT NULL,
+    [IdSupervisor]   SMALLINT     NOT NULL,
+    [IdSalesHead]    SMALLINT     NOT NULL,
+    [IsActive]       CHAR (1)     NULL,
+    [SellerIsActive] CHAR (1)     NULL,
+    [CreateDate]     DATETIME     NULL,
+    [UpdateDate]     DATETIME     NULL
 );
 GO
 
@@ -27,6 +30,14 @@ ALTER TABLE [dbo].[DimPortfolios]
 GO
 
 ALTER TABLE [dbo].[DimPortfolios]
+    ADD CONSTRAINT [FK_DimPortfolios_DimSupervisors] FOREIGN KEY ([IdSupervisor]) REFERENCES [dbo].[DimSupervisors] ([IdSupervisor]);
+GO
+
+ALTER TABLE [dbo].[DimPortfolios]
+    ADD CONSTRAINT [FK_DimPortfolios_DimSalesHeads] FOREIGN KEY ([IdSalesHead]) REFERENCES [dbo].[DimSalesHeads] ([IdSalesHead]);
+GO
+
+ALTER TABLE [dbo].[DimPortfolios]
     ADD CONSTRAINT [DF_DimPortfolios_IdTeam] DEFAULT ((0)) FOR [IdTeam];
 GO
 
@@ -36,6 +47,14 @@ GO
 
 ALTER TABLE [dbo].[DimPortfolios]
     ADD CONSTRAINT [DF_DimPortfolios_IdSeller] DEFAULT ((0)) FOR [IdSeller];
+GO
+
+ALTER TABLE [dbo].[DimPortfolios]
+    ADD CONSTRAINT [DF_DimPortfolios_IdSupervisor] DEFAULT ((0)) FOR [IdSupervisor];
+GO
+
+ALTER TABLE [dbo].[DimPortfolios]
+    ADD CONSTRAINT [DF_DimPortfolios_IdSalesHead] DEFAULT ((0)) FOR [IdSalesHead];
 GO
 
 ALTER TABLE [dbo].[DimPortfolios]

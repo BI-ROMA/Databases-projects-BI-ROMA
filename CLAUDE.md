@@ -103,6 +103,9 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   el jefe (`IdSalesHead`) se cambia a mano y el nuevo entra con `JV001` (Id 2, valor por defecto); el supervisor se
   asigna a mano a la mesa (`DimTeams.IdSupervisor`), y una mesa sin asignar queda con GENERAL. El SP avisa de mesas
   con un supervisor inactivo y de supervisores sin mesa.
+  La cartera (`DimPortfolios`) guarda tambien `IdSupervisor` (el de su mesa), `IdSalesHead` (el jefe de ese
+  supervisor) y `SellerIsActive` (el estado de su vendedor); los calcula `sp_Update_DimPortfolios` en cada corrida
+  y la foto del mes (`DimHistoryPortfolios`) los toma de ahi. No se cambian a mano en la cartera.
   Jefes de venta (`DimSalesHeads`): se llenan a mano desde la estructura del area comercial, con codigo propio
   (`JV001`...), login de `goal.sellers` y DNI y correo corporativo de su ficha de empleado en Goal.
 - Clasificacion (`DimClassifications`): solo las de nivel 4 de Goal (la linea, que es la del producto), con sus

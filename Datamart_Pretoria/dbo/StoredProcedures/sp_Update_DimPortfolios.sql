@@ -1,7 +1,7 @@
 /*==================================================================================================
   dbo.sp_Update_DimPortfolios
   Origen  : DW_PRT.goal.portfolios, solo company_id = 19 y status = 'A'
-  Requiere: DimTeams, DimChannels y DimSellers ya cargadas (sin dato o inactivo -> Id 0)
+  Requiere: DimTeams, DimChannels, DimSellers y DimSupervisors ya cargadas (sin dato o inactivo -> Id 0)
   Fila 0  : 'SIN CARTERA'
   Vendedor: IdSeller = vendedor asignado hoy. Goal solo guarda la asignacion actual; la de cada mes
             queda en DimHistoryPortfolios y cada cambio en DimXProcessLOG.
@@ -9,6 +9,10 @@
             departamento de ventas-") -> SIN VENDEDOR (SellerCode = -1). Vendedor que no cruza -> 0.
             Vendedor dado de baja en Goal: la cartera lo conserva mientras Goal no la reasigne (DimSellers
             lo guarda con IsActive = 'I'), para que la foto del mes muestre que tiene un vendedor inactivo.
+  Jerarquia: IdSupervisor = el supervisor de la mesa (DimTeams.IdSupervisor), IdSalesHead = el jefe de ese
+            supervisor (DimSupervisors.IdSalesHead) y SellerIsActive = estado del vendedor (DimSellers.IsActive).
+            Se calculan en cada corrida: el supervisor se cambia en la mesa y el jefe en el supervisor, no aqui.
+            La foto del mes (DimHistoryPortfolios) los toma de esta tabla.
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimPortfolios]
@@ -40,21 +44,25 @@ BEGIN
             IdTeam        smallint    NOT NULL,
             IdChannel     smallint    NOT NULL,
             IdSeller      smallint    NOT NULL,
+            IdSupervisor  smallint    NOT NULL,
+            IdSalesHead   smallint    NOT NULL,
+            SellerIsActive char(1)    COLLATE DATABASE_DEFAULT NULL,
             CreateDate    datetime    NULL,
             UpdateDate    datetime    NULL,
             IsActive      char(1)     COLLATE DATABASE_DEFAULT NOT NULL
         );
 
         INSERT INTO #GoalPortfolios (
-            PortfolioCode, IdTeam, IdChannel, IdSeller, CreateDate, UpdateDate, IsActive)
+            PortfolioCode, IdTeam, IdChannel, IdSeller, IdSupervisor, IdSalesHead, SellerIsActive,
+            CreateDate, UpdateDate, IsActive)
         SELECT
             TRIM(p.code),
             ISNULL(dt.IdTeam, 0),
             ISNULL(dc.IdChannel, 0),
-            CASE WHEN p.seller_id IS NULL
-                   OR s.name LIKE '%Ning_n empleado del departamento de ventas%'
-                   OR ds.SellerName LIKE '%Ning_n empleado del departamento de ventas%' THEN @IdNoSeller
-                 ELSE ISNULL(ds.IdSeller, 0) END,
+            x.IdSeller,
+            ISNULL(dt.IdSupervisor, 0),
+            ISNULL(dv.IdSalesHead, 0),
+            sx.IsActive,
             p.created_at,
             p.updated_at,
             'A'
@@ -71,6 +79,15 @@ BEGIN
             ON s.id = p.seller_id AND s.company_id = @CompanyId AND s.status = 'A'
         LEFT JOIN dbo.DimSellers ds       -- tambien el vendedor dado de baja (IsActive = 'I')
             ON ds.SellerCode = p.seller_id
+        CROSS APPLY (VALUES (
+            CASE WHEN p.seller_id IS NULL
+                   OR s.name LIKE '%Ning_n empleado del departamento de ventas%'
+                   OR ds.SellerName LIKE '%Ning_n empleado del departamento de ventas%' THEN @IdNoSeller
+                 ELSE ISNULL(ds.IdSeller, 0) END)) x (IdSeller)
+        LEFT JOIN dbo.DimSellers sx       -- el vendedor que queda en la cartera, para su estado
+            ON sx.IdSeller = x.IdSeller
+        LEFT JOIN dbo.DimSupervisors dv   -- el supervisor de la mesa, para su jefe
+            ON dv.IdSupervisor = dt.IdSupervisor
         WHERE p.company_id = @CompanyId
           AND p.status = 'A'
           AND NULLIF(TRIM(p.code), '') IS NOT NULL;
@@ -84,9 +101,10 @@ BEGIN
         BEGIN
             SET IDENTITY_INSERT dbo.DimPortfolios ON;
             INSERT INTO dbo.DimPortfolios (
-                IdPortfolio, PortfolioCode, IdTeam, IdChannel, IdSeller, IsActive)
+                IdPortfolio, PortfolioCode, IdTeam, IdChannel, IdSeller, IdSupervisor, IdSalesHead, IsActive,
+                SellerIsActive)
             VALUES (
-                0, 'SIN CARTERA', 0, 0, 0, 'A');
+                0, 'SIN CARTERA', 0, 0, 0, 0, 0, 'A', 'A');
             SET IDENTITY_INSERT dbo.DimPortfolios OFF;
         END
 
@@ -94,9 +112,11 @@ BEGIN
         -- PASO 3: insertar las carteras nuevas
         ----------------------------------------------------------------------------------------
         INSERT INTO dbo.DimPortfolios (
-            PortfolioCode, IdTeam, IdChannel, IdSeller, CreateDate, UpdateDate, IsActive)
+            PortfolioCode, IdTeam, IdChannel, IdSeller, IdSupervisor, IdSalesHead, IsActive, SellerIsActive,
+            CreateDate, UpdateDate)
         SELECT
-            s.PortfolioCode, s.IdTeam, s.IdChannel, s.IdSeller, s.CreateDate, s.UpdateDate, s.IsActive
+            s.PortfolioCode, s.IdTeam, s.IdChannel, s.IdSeller, s.IdSupervisor, s.IdSalesHead, s.IsActive,
+            s.SellerIsActive, s.CreateDate, s.UpdateDate
         FROM #GoalPortfolios s
         WHERE NOT EXISTS (
             SELECT 1 FROM dbo.DimPortfolios d
@@ -107,18 +127,23 @@ BEGIN
         -- PASO 4: actualizar solo las filas que cambiaron (INTERSECT trata NULL = NULL)
         ----------------------------------------------------------------------------------------
         UPDATE d
-            SET d.IdTeam     = s.IdTeam,
-                d.IdChannel  = s.IdChannel,
-                d.IdSeller   = s.IdSeller,
-                d.CreateDate = s.CreateDate,
-                d.UpdateDate = s.UpdateDate,
-                d.IsActive   = s.IsActive
+            SET d.IdTeam         = s.IdTeam,
+                d.IdChannel      = s.IdChannel,
+                d.IdSeller       = s.IdSeller,
+                d.IdSupervisor   = s.IdSupervisor,
+                d.IdSalesHead    = s.IdSalesHead,
+                d.SellerIsActive = s.SellerIsActive,
+                d.CreateDate     = s.CreateDate,
+                d.UpdateDate     = s.UpdateDate,
+                d.IsActive       = s.IsActive
         FROM dbo.DimPortfolios d
         INNER JOIN #GoalPortfolios s ON s.PortfolioCode = d.PortfolioCode
         WHERE NOT EXISTS (
-            SELECT d.IdTeam, d.IdChannel, d.IdSeller, d.CreateDate, d.UpdateDate, d.IsActive
+            SELECT d.IdTeam, d.IdChannel, d.IdSeller, d.IdSupervisor, d.IdSalesHead, d.SellerIsActive,
+                   d.CreateDate, d.UpdateDate, d.IsActive
             INTERSECT
-            SELECT s.IdTeam, s.IdChannel, s.IdSeller, s.CreateDate, s.UpdateDate, s.IsActive
+            SELECT s.IdTeam, s.IdChannel, s.IdSeller, s.IdSupervisor, s.IdSalesHead, s.SellerIsActive,
+                   s.CreateDate, s.UpdateDate, s.IsActive
         );
 
         ----------------------------------------------------------------------------------------
