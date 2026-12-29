@@ -18,6 +18,10 @@ BEGIN
 
     DECLARE @CompanyId bigint = 19;   -- empresa de Goal que carga este datamart
 
+    -- Identificador de la corrida: el trigger lo lee y lo graba en DimXProcessLOG
+    DECLARE @RunId uniqueidentifier = NEWID();
+    EXEC sys.sp_set_session_context N'RunId', @RunId;
+
     BEGIN TRY
 
         -- Un tercer nivel detiene la carga con error, en vez de cargar una jerarquia incompleta
@@ -138,11 +142,15 @@ BEGIN
 
         COMMIT TRANSACTION;
 
+        EXEC sys.sp_set_session_context N'RunId', NULL;   -- limpia el RunId de la sesion
+
     END TRY
     BEGIN CATCH
 
         IF XACT_STATE() <> 0
             ROLLBACK TRANSACTION;
+
+        EXEC sys.sp_set_session_context N'RunId', NULL;   -- limpia el RunId de la sesion
 
         THROW;
 

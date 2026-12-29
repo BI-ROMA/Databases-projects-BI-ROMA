@@ -67,7 +67,9 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   - Lo que deja de venir activo queda con `IsActive = 'I'`; nunca se borra.
   - Solo se actualiza la fila que cambio (comparacion con INTERSECT).
   - Los campos que se corrigen a mano (p. ej. `SupplierNameShort`) el SP solo los llena si estan en NULL.
-  - Cada tabla tiene un trigger `trg_<Tabla>_log` que deja el antes y el despues en `DimXProcessLOG`.
+  - Cada dimension que carga un SP, y las que se llenan a mano (`DimSalesHeads`, `DimSupervisors`), tiene un trigger
+    `trg_<Tabla>_log` que deja el antes y el despues en `DimXProcessLOG`. No lo llevan `DimDates` (se calcula),
+    `DimOrders` y `DimDocuments` (van con su hecho), `DimHistoryPortfolios` (ya es la historia) ni las tablas fijas.
     Los SP ponen su `RunId` con `sp_set_session_context N'RunId'`; un cambio sin RunId es una correccion a mano.
 - Hechos: cada carga reemplaza el periodo entero (`@Period` = 'YYYYMM'); los jobs cargan el mes anterior y el actual.
   Si la tabla `dw` no tiene datos del periodo, el SP avisa con RAISERROR de nivel 10 y no borra nada.
