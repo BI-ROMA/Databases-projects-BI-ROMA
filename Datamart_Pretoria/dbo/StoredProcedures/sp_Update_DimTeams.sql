@@ -6,9 +6,9 @@
   Territorio: la zona del codigo de mesa (FER-CHI-CEN -> CHI-CEN) cruzada con DimTerritories.TerritoryCode
   Fila 0  : 'SIN MESA'
   Manual  : IdSupervisor. La mesa nueva nace con el supervisor 'GENERAL' (0 si no existe); despues
-            se cambia a mano y este SP no lo vuelve a tocar. DimSupervisors y DimSalesHeads se
-            llenan a mano, sin SP: aqui solo se crea su fila 0, porque la mesa referencia al
-            supervisor (FK).
+            se cambia a mano y este SP no lo vuelve a tocar. DimSupervisors la carga
+            sp_Update_DimSupervisors (antes de este SP) y DimSalesHeads se llena a mano: aqui solo
+            se crea su fila 0, porque la mesa referencia al supervisor (FK).
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimTeams]

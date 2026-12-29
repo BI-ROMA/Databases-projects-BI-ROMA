@@ -67,7 +67,7 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   - Lo que deja de venir activo queda con `IsActive = 'I'`; nunca se borra.
   - Solo se actualiza la fila que cambio (comparacion con INTERSECT).
   - Los campos que se corrigen a mano (p. ej. `SupplierNameShort`) el SP solo los llena si estan en NULL.
-  - Cada dimension que carga un SP, y las que se llenan a mano (`DimSalesHeads`, `DimSupervisors`), tiene un trigger
+  - Cada dimension que carga un SP, y la que se llena a mano (`DimSalesHeads`), tiene un trigger
     `trg_<Tabla>_log` que deja el antes y el despues en `DimXProcessLOG`. No lo llevan `DimDates` (se calcula),
     `DimOrders` y `DimDocuments` (van con su hecho), `DimHistoryPortfolios` (ya es la historia) ni las tablas fijas.
     Los SP ponen su `RunId` con `sp_set_session_context N'RunId'`; un cambio sin RunId es una correccion a mano.
@@ -93,11 +93,15 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   (`3 UND`, `4 ROLLOS`); sin ninguno, NULL ('SIN CONTENIDO' en el cubo). El SP solo lo llena si esta en NULL.
 - Dias de visita (`DimVisitDay`): el nombre se arma desde el codigo, en mayuscula y sin tildes (`MARTES Y JUEVES`,
   `LUNES A SABADO`), y `VisitDayNameShort` con la inicial de cada dia (L M X J V S D; miercoles = X): `M-J`.
-- Supervisores y jefes de venta (`DimSupervisors`, `DimSalesHeads`): Goal no los tiene; se llenan a mano desde la
-  estructura del area comercial, con codigo propio (`SUP001`..., `JV001`...), login de `goal.sellers` y DNI y correo
-  corporativo de su ficha de empleado en Goal (`EM` + DNI). El supervisor se asigna a la mesa (`DimTeams.IdSupervisor`);
-  una mesa sin asignar queda con GENERAL. Todos dependen del jefe `JV001` (Id 2), que es el valor por defecto de
-  `DimSupervisors.IdSalesHead`.
+- Supervisores (`DimSupervisors`): los carga `sp_Update_DimSupervisors` desde `goal.employees` con el cargo
+  `SUPERVISOR_VENTAS` (`goal.employee_positions`), cruzados por DNI, con codigo propio (`SUP001`...; el nuevo toma el
+  siguiente). Nombre (apellidos y nombre), login, documento, telefono y correo salen de Goal; el nombre corto solo si
+  esta en NULL. Sin el cargo o dado de baja en Goal queda con 'I'. Goal no dice de que jefe depende ni que mesa lleva:
+  el jefe (`IdSalesHead`) se cambia a mano y el nuevo entra con `JV001` (Id 2, valor por defecto); el supervisor se
+  asigna a mano a la mesa (`DimTeams.IdSupervisor`), y una mesa sin asignar queda con GENERAL. El SP avisa de mesas
+  con un supervisor inactivo y de supervisores sin mesa.
+  Jefes de venta (`DimSalesHeads`): se llenan a mano desde la estructura del area comercial, con codigo propio
+  (`JV001`...), login de `goal.sellers` y DNI y correo corporativo de su ficha de empleado en Goal.
 - Clasificacion (`DimClassifications`): solo las de nivel 4 de Goal (la linea, que es la del producto), con sus
   niveles en columnas: clase (1, `ClassCode`) > familia (2, `FamilyCode`) > subfamilia (3, `SubfamilyCode`) >
   linea (4, `LineCode`, la llave). Un producto con una clasificacion de otro nivel va a 0.
