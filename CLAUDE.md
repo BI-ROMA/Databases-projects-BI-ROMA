@@ -93,6 +93,11 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   (`3 UND`, `4 ROLLOS`); sin ninguno, NULL ('SIN CONTENIDO' en el cubo). El SP solo lo llena si esta en NULL.
 - Dias de visita (`DimVisitDay`): el nombre se arma desde el codigo, en mayuscula y sin tildes (`MARTES Y JUEVES`,
   `LUNES A SABADO`), y `VisitDayNameShort` con la inicial de cada dia (L M X J V S D; miercoles = X): `M-J`.
+- Supervisores y jefes de venta (`DimSupervisors`, `DimSalesHeads`): Goal no los tiene; se llenan a mano desde la
+  estructura del area comercial, con codigo propio (`SUP001`..., `JV001`...), login de `goal.sellers` y DNI y correo
+  corporativo de su ficha de empleado en Goal (`EM` + DNI). El supervisor se asigna a la mesa (`DimTeams.IdSupervisor`);
+  una mesa sin asignar queda con GENERAL. Todos dependen del jefe `JV001` (Id 2), que es el valor por defecto de
+  `DimSupervisors.IdSalesHead`.
 - Clasificacion (`DimClassifications`): solo las de nivel 4 de Goal (la linea, que es la del producto), con sus
   niveles en columnas: clase (1, `ClassCode`) > familia (2, `FamilyCode`) > subfamilia (3, `SubfamilyCode`) >
   linea (4, `LineCode`, la llave). Un producto con una clasificacion de otro nivel va a 0.
