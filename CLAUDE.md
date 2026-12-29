@@ -108,8 +108,9 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
 - Vistas del cubo tabular: esquema `cube` (`cube/Views/<Tabla>.sql`), una por dimension y por hecho, con el
   nombre de su tabla, columnas en ingles y solo las que usa el modelo (sin fechas de carga, logins ni correos).
   Los nombres en espanol los pone el modelo. El cubo (`SSAS PRETORIA`) lo arma el usuario; Claude no lo toca.
-  Almacenes: el modelo solo ve los principales (el de cada sede en `DimBranches.IdWarehouse`), tambien en las
-  vistas de stock; las tablas guardan todos.
+  Almacenes: `DimWarehouses.IsMain` = 'Y' marca el principal de cada sede (el de `DimBranches.IdWarehouse`;
+  lo llena `sp_Update_DimBranches`). El modelo solo ve los principales, tambien en las vistas de stock;
+  las tablas guardan todos.
   El giro (`DimBusinessType`) no tiene vista: va dentro de `cube.DimCustomers`, y las vistas de hechos no llevan
   `IdBusinessType` (las tablas si, como en Roma).
   El ubigeo (`DimUbigeos`) tampoco tiene vista: va dentro de `cube.DimCustomers` (departamento > provincia >

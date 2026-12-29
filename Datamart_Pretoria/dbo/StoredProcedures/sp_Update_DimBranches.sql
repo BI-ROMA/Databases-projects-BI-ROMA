@@ -6,6 +6,8 @@
   Almacen : IdWarehouse = almacen principal de la sede (codigo que termina en PR1 y nombre corto
             'ALMACEN <SEDE>'). Lo usan los hechos de ventas cuando el pedido no trae almacen.
             Solo se llena si esta en NULL, asi que respeta lo corregido a mano.
+  Principal: llena DimWarehouses.IsMain en cada corrida: 'Y' el almacen de alguna sede (IdWarehouse),
+            'N' el resto y la fila 0. Si se corrige IdWarehouse a mano, IsMain lo sigue.
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimBranches]
@@ -119,6 +121,21 @@ BEGIN
         ) w
         WHERE d.IdWarehouse IS NULL
           AND (d.IdBranch = 0 OR w.IdWarehouse IS NOT NULL);
+
+        ----------------------------------------------------------------------------------------
+        -- PASO 7: DimWarehouses.IsMain = 'Y' para el almacen de alguna sede, 'N' para el resto
+        --         (fila 0 incluida). Solo cambia las filas que no tienen el valor correcto.
+        ----------------------------------------------------------------------------------------
+        UPDATE w
+            SET w.IsMain = m.IsMain
+        FROM dbo.DimWarehouses w
+        CROSS APPLY (
+            SELECT CASE WHEN w.IdWarehouse <> 0
+                         AND EXISTS (SELECT 1 FROM dbo.DimBranches b
+                                     WHERE b.IdBranch <> 0 AND b.IdWarehouse = w.IdWarehouse)
+                        THEN 'Y' ELSE 'N' END AS IsMain
+        ) m
+        WHERE w.IsMain IS NULL OR w.IsMain <> m.IsMain;
 
         COMMIT TRANSACTION;
 

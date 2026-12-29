@@ -4,6 +4,7 @@ CREATE TABLE [dbo].[DimWarehouses] (
     [WarehouseName]      VARCHAR (100) NULL,
     [WarehouseNameShort] VARCHAR (100) NULL,
     [Active]             CHAR (1)      NULL,
+    [IsMain]             CHAR (1)      NULL,
     [CreateDate]         DATETIME      NULL,
     [UpdateDate]         DATETIME      NULL
 );

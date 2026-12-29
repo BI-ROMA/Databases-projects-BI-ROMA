@@ -6,6 +6,8 @@
   Corto   : WarehouseNameShort = 'ALMACEN <SEDE>' (Chiclayo, Jaen o Piura); si el nombre no trae la
             sede, queda el nombre completo. Solo se llena si esta en NULL, asi que respeta lo
             corregido a mano. Para recalcularlo, ponerlo en NULL.
+  Principal: IsMain = 'Y' marca el almacen principal de una sede. Lo mantiene sp_Update_DimBranches
+            (sale de DimBranches.IdWarehouse); aqui la fila 0 y los almacenes nuevos entran con 'N'.
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimWarehouses]
@@ -60,16 +62,16 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM dbo.DimWarehouses WHERE IdWarehouse = 0)
         BEGIN
             SET IDENTITY_INSERT dbo.DimWarehouses ON;
-            INSERT INTO dbo.DimWarehouses (IdWarehouse, WarehouseCode, WarehouseName, WarehouseNameShort, Active)
-            VALUES (0, '-', 'SIN ALMACEN', 'SIN ALMACEN', 'A');
+            INSERT INTO dbo.DimWarehouses (IdWarehouse, WarehouseCode, WarehouseName, WarehouseNameShort, Active, IsMain)
+            VALUES (0, '-', 'SIN ALMACEN', 'SIN ALMACEN', 'A', 'N');
             SET IDENTITY_INSERT dbo.DimWarehouses OFF;
         END
 
         ----------------------------------------------------------------------------------------
         -- PASO 3: insertar almacenes nuevos
         ----------------------------------------------------------------------------------------
-        INSERT INTO dbo.DimWarehouses (WarehouseCode, WarehouseName, WarehouseNameShort, CreateDate, UpdateDate, Active)
-        SELECT s.WarehouseCode, s.WarehouseName, s.WarehouseNameShort, s.CreateDate, s.UpdateDate, s.Active
+        INSERT INTO dbo.DimWarehouses (WarehouseCode, WarehouseName, WarehouseNameShort, CreateDate, UpdateDate, Active, IsMain)
+        SELECT s.WarehouseCode, s.WarehouseName, s.WarehouseNameShort, s.CreateDate, s.UpdateDate, s.Active, 'N'
         FROM #GoalWarehouses s
         WHERE NOT EXISTS (
             SELECT 1 FROM dbo.DimWarehouses d
