@@ -91,6 +91,8 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
 - Contenido (`DimProducts.ProductContent`): Goal no lo tiene, sale del nombre. Es la primera medida (numero + GR, ML,
   KG, LT, MT u OZ: `400 ML`, `1.3 KG`; en un pack, la del producto principal) o, si no hay, el primer conteo `x N`
   (`3 UND`, `4 ROLLOS`); sin ninguno, NULL ('SIN CONTENIDO' en el cubo). El SP solo lo llena si esta en NULL.
+- Dias de visita (`DimVisitDay`): el nombre se arma desde el codigo, en mayuscula y sin tildes (`MARTES Y JUEVES`,
+  `LUNES A SABADO`), y `VisitDayNameShort` con la inicial de cada dia (L M X J V S D; miercoles = X): `M-J`.
 - Clasificacion (`DimClassifications`): solo las de nivel 4 de Goal (la linea, que es la del producto), con sus
   niveles en columnas: clase (1, `ClassCode`) > familia (2, `FamilyCode`) > subfamilia (3, `SubfamilyCode`) >
   linea (4, `LineCode`, la llave). Un producto con una clasificacion de otro nivel va a 0.

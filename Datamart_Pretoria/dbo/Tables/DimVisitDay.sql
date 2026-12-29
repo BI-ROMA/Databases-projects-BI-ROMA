@@ -2,6 +2,7 @@ CREATE TABLE [dbo].[DimVisitDay] (
     [IdVisitDay]        SMALLINT      IDENTITY (0, 1) NOT NULL,
     [VisitDayCode]      VARCHAR (20)  NULL,
     [VisitDayName]      VARCHAR (100) NULL,
+    [VisitDayNameShort] VARCHAR (20)  NULL,
     [VisitDayFrequency] SMALLINT      NULL,
     [IsActive]          CHAR (1)      NULL,
     [CreateDate]        DATETIME      NULL,
