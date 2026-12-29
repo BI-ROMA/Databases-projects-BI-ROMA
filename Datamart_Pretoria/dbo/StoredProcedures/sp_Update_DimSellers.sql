@@ -8,9 +8,12 @@
             "-Ningun empleado del departamento de ventas-"). Fija: nunca pasa a 'I'.
   Cartera : no va aqui. Un vendedor puede tener varias: la cartera dice quien es su vendedor
             (DimPortfolios.IdSeller).
-  Corto   : SellerNameShort = las dos primeras palabras (nombre y primer apellido).
+  Corto   : SellerNameShort = nombre y primer apellido (first_name + last_name) de su ficha de
+            empleado en DW_PRT.goal.employees (company 19, status 'A'), cruzada por el login
+            (employees.username = sellers.username). Sin ficha: las dos primeras palabras del nombre.
+            Sale siempre de Goal: un cambio a mano se pierde en la siguiente corrida.
   DNI     : IDNumber = los 8 digitos finales del login, cuando los trae (A_12345678).
-            Ambos se llenan solo si estan en NULL, asi que respetan lo corregido a mano.
+            Se llena solo si esta en NULL, asi que respeta lo corregido a mano.
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimSellers]
@@ -51,7 +54,9 @@ BEGIN
         SELECT
             CONVERT(int, s.id),
             LEFT(n.Name, 120),
-            NULLIF(LEFT(TRIM(LEFT(n.Name, CHARINDEX(' ', n.Name + '  ', CHARINDEX(' ', n.Name + ' ') + 1) - 1)), 50), ''),
+            LEFT(COALESCE(
+                NULLIF(UPPER(CONCAT_WS(' ', NULLIF(TRIM(e.first_name), ''), NULLIF(TRIM(e.last_name), ''))), ''),
+                NULLIF(TRIM(LEFT(n.Name, CHARINDEX(' ', n.Name + '  ', CHARINDEX(' ', n.Name + ' ') + 1) - 1)), '')), 50),
             NULLIF(LEFT(n.Login, 100), ''),
             NULLIF(LEFT(TRIM(s.email), 150), ''),
             CASE WHEN n.Login LIKE '%[_][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]' THEN 1 ELSE 0 END,   -- 1 = DNI
@@ -61,6 +66,14 @@ BEGIN
             'A'
         FROM DW_PRT.goal.sellers s
         CROSS APPLY (VALUES (TRIM(s.name), TRIM(s.username))) n (Name, Login)
+        OUTER APPLY (   -- ficha de empleado del vendedor, para el nombre corto
+            SELECT TOP 1 x.first_name, x.last_name
+            FROM DW_PRT.goal.employees x
+            WHERE x.company_id = @CompanyId
+              AND x.status = 'A'
+              AND TRIM(x.username) = n.Login
+            ORDER BY x.id
+        ) e
         WHERE s.company_id = @CompanyId
           AND s.status = 'A'
           AND s.id IS NOT NULL;
@@ -106,7 +119,7 @@ BEGIN
         ----------------------------------------------------------------------------------------
         UPDATE d
             SET d.SellerName      = s.SellerName,
-                d.SellerNameShort = ISNULL(d.SellerNameShort, s.SellerNameShort),
+                d.SellerNameShort = s.SellerNameShort,
                 d.SellerLogin     = s.SellerLogin,
                 d.Email           = s.Email,
                 d.IdIDType        = CASE WHEN d.IDNumber IS NULL THEN s.IdIDType ELSE d.IdIDType END,
@@ -120,7 +133,7 @@ BEGIN
             SELECT d.SellerName, d.SellerNameShort, d.SellerLogin, d.Email, d.IdIDType, d.IDNumber,
                    d.CreateDate, d.UpdateDate, d.IsActive
             INTERSECT
-            SELECT s.SellerName, ISNULL(d.SellerNameShort, s.SellerNameShort), s.SellerLogin, s.Email,
+            SELECT s.SellerName, s.SellerNameShort, s.SellerLogin, s.Email,
                    CASE WHEN d.IDNumber IS NULL THEN s.IdIDType ELSE d.IdIDType END,
                    ISNULL(d.IDNumber, s.IDNumber), s.CreateDate, s.UpdateDate, s.IsActive
         );

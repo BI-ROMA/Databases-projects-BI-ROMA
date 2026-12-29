@@ -8,7 +8,8 @@
             DNI, hay que corregirlo tambien en IDNumber; si no, entra como supervisor nuevo y el viejo
             pasa a 'I'.
   Nombre  : apellido, segundo apellido y nombre de Goal, en mayusculas (BURGA TUESTA JORGE).
-  Corto   : SupervisorNameShort = los dos apellidos; solo se llena si esta en NULL.
+  Corto   : SupervisorNameShort = nombre y primer apellido (first_name + last_name: JORGE BURGA).
+            Sale siempre de Goal: un cambio a mano se pierde en la siguiente corrida.
   Datos   : login (username), tipo y numero de documento, telefono y correo salen de Goal.
             identity_doc_type 1 = DNI, 2 = CE, 3 = RUC, igual que DimIDTypes; otro valor -> 0.
   Jefe    : IdSalesHead no viene de Goal. El nuevo entra con el valor por defecto de la tabla (JV001) y
@@ -63,7 +64,7 @@ BEGIN
             LEFT(n.DNI, 50),
             e.id,
             NULLIF(LEFT(UPPER(CONCAT_WS(' ', n.LastName, n.LastName2, n.FirstName)), 120), ''),
-            NULLIF(LEFT(UPPER(CONCAT_WS(' ', n.LastName, n.LastName2)), 50), ''),
+            NULLIF(LEFT(UPPER(CONCAT_WS(' ', n.FirstName, n.LastName)), 50), ''),
             NULLIF(LEFT(TRIM(e.username), 100), ''),
             CASE WHEN TRY_CONVERT(int, TRIM(e.identity_doc_type)) IN (1, 2, 3)
                  THEN TRY_CONVERT(int, TRIM(e.identity_doc_type)) ELSE 0 END,
@@ -147,7 +148,7 @@ BEGIN
         ----------------------------------------------------------------------------------------
         UPDATE d
             SET d.SupervisorName      = s.SupervisorName,
-                d.SupervisorNameShort = ISNULL(d.SupervisorNameShort, s.SupervisorNameShort),
+                d.SupervisorNameShort = s.SupervisorNameShort,
                 d.SupervisorLogin     = s.SupervisorLogin,
                 d.IdIDType            = s.IdIDType,
                 d.Phone               = s.Phone,
@@ -163,7 +164,7 @@ BEGIN
             SELECT d.SupervisorName, d.SupervisorNameShort, d.SupervisorLogin, d.IdIDType, d.Phone, d.Email,
                    d.CreateDate, d.UpdateDate, d.IsActive
             INTERSECT
-            SELECT s.SupervisorName, ISNULL(d.SupervisorNameShort, s.SupervisorNameShort), s.SupervisorLogin,
+            SELECT s.SupervisorName, s.SupervisorNameShort, s.SupervisorLogin,
                    s.IdIDType, s.Phone, s.Email, s.CreateDate, s.UpdateDate, s.IsActive
         );
 

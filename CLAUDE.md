@@ -67,6 +67,9 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   - Lo que deja de venir activo queda con `IsActive = 'I'`; nunca se borra.
   - Solo se actualiza la fila que cambio (comparacion con INTERSECT).
   - Los campos que se corrigen a mano (p. ej. `SupplierNameShort`) el SP solo los llena si estan en NULL.
+    Excepcion: el nombre corto de personas (`SellerNameShort`, `SupervisorNameShort`) sale siempre de Goal: nombre y
+    primer apellido (`first_name` + `last_name` de `goal.employees`: `JORGE BURGA`); el vendedor sin ficha de empleado
+    (cruce por login) usa las dos primeras palabras de su nombre. El de los jefes, que se llenan a mano, va igual.
   - Cada dimension que carga un SP, y la que se llena a mano (`DimSalesHeads`), tiene un trigger
     `trg_<Tabla>_log` que deja el antes y el despues en `DimXProcessLOG`. No lo llevan `DimDates` (se calcula),
     `DimOrders` y `DimDocuments` (van con su hecho), `DimHistoryPortfolios` (ya es la historia) ni las tablas fijas.
@@ -95,8 +98,8 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   `LUNES A SABADO`), y `VisitDayNameShort` con la inicial de cada dia (L M X J V S D; miercoles = X): `M-J`.
 - Supervisores (`DimSupervisors`): los carga `sp_Update_DimSupervisors` desde `goal.employees` con el cargo
   `SUPERVISOR_VENTAS` (`goal.employee_positions`), cruzados por DNI, con codigo propio (`SUP001`...; el nuevo toma el
-  siguiente). Nombre (apellidos y nombre), login, documento, telefono y correo salen de Goal; el nombre corto solo si
-  esta en NULL. Sin el cargo o dado de baja en Goal queda con 'I'. Goal no dice de que jefe depende ni que mesa lleva:
+  siguiente). Nombre (apellidos y nombre), nombre corto (nombre y primer apellido), login, documento, telefono y
+  correo salen de Goal. Sin el cargo o dado de baja en Goal queda con 'I'. Goal no dice de que jefe depende ni que mesa lleva:
   el jefe (`IdSalesHead`) se cambia a mano y el nuevo entra con `JV001` (Id 2, valor por defecto); el supervisor se
   asigna a mano a la mesa (`DimTeams.IdSupervisor`), y una mesa sin asignar queda con GENERAL. El SP avisa de mesas
   con un supervisor inactivo y de supervisores sin mesa.
