@@ -103,6 +103,8 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   telefono y ubigeo salen de la direccion (el ubigeo, si no lo trae, del ultimo pedido a esa direccion y, si no, el de su 001). `dw.Sales`
   y `dw.Orders` guardan el domicilio en `AddressCode` y los hechos van a la fila de esa direccion (si no esta,
   a la activa de menor codigo, la 001). En el modelo, los clientes se cuentan por `CustomerCode` distinto.
+  Goal guarda a los proveedores (codigo PM) con los clientes: quedan con `CustomerType` 'Proveedor' y
+  `cube.DimCustomers` no los muestra, salvo que tengan venta o pedidos.
 - Vistas del cubo tabular: esquema `cube` (`cube/Views/<Tabla>.sql`), una por dimension y por hecho, con el
   nombre de su tabla, columnas en ingles y solo las que usa el modelo (sin fechas de carga, logins ni correos).
   Los nombres en espanol los pone el modelo. El cubo (`SSAS PRETORIA`) lo arma el usuario; Claude no lo toca.

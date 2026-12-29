@@ -9,6 +9,8 @@
   Lee de : dbo.DimCustomers, dbo.DimIDTypes, dbo.DimBusinessType, dbo.DimUbigeos
   Llave  : IdCustomer
   Reglas : conserva la fila 0 ('SIN ...'), porque los hechos apuntan a ella. Sin fechas de carga.
+           Sin proveedores (CustomerType 'Proveedor', codigo PM de Goal), salvo que tengan venta o
+           pedidos: asi ningun hecho queda sin su cliente.
 ==================================================================================================*/
 CREATE VIEW [cube].[DimCustomers]
 AS
@@ -41,5 +43,8 @@ LEFT JOIN dbo.DimIDTypes i
 LEFT JOIN dbo.DimBusinessType b
     ON b.IdBusinessType = c.IdBusinessType
 LEFT JOIN dbo.DimUbigeos u
-    ON u.IdUbigeo = c.IdUbigeo;
+    ON u.IdUbigeo = c.IdUbigeo
+WHERE ISNULL(c.CustomerType, '') <> 'Proveedor'
+   OR EXISTS (SELECT 1 FROM dbo.Fact_Sales f WHERE f.IdCustomer = c.IdCustomer)
+   OR EXISTS (SELECT 1 FROM dbo.Fact_Orders o WHERE o.IdCustomer = c.IdCustomer);
 GO

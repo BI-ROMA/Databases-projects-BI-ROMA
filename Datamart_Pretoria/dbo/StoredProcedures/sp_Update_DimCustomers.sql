@@ -11,7 +11,9 @@
   Fila 0  : 'SIN CLIENTE', con CustomerCode, AddressCode y CustomerCodeX en '-'
   Cliente : nombre, tipo, giro, documento, correo y fechas salen del cliente: son iguales en todas sus
             direcciones.
-  Tipo    : CustomerType = 'Interno' si el codigo empieza con EM (empleados); 'Externo' en los demas
+  Tipo    : CustomerType = 'Interno' si el codigo empieza con EM (empleados); 'Proveedor' si empieza
+            con PM (Goal guarda a los proveedores con los clientes, grupo 44); 'Externo' en los demas.
+            cube.DimCustomers no muestra a los proveedores salvo que tengan venta o pedidos.
   Doc.    : tax_id_type_id 1 = DNI, 2 = CE, 3 = RUC, igual que DimIDTypes; otro valor -> 0
   Direccion: AddressName sin saltos de linea. Latitude y Longitude salen de coordinates, que viene
             como [lat,lon,0] o como {"latitude":..,"longitude":..}; (0,0) -> NULL. Phone de la direccion.
@@ -123,7 +125,9 @@ BEGIN
             x.CodeX,
             TRIM(b.customer_code),
             LEFT(TRIM(b.name), 150),
-            CASE WHEN TRIM(b.customer_code) LIKE 'EM%' THEN 'Interno' ELSE 'Externo' END,
+            CASE WHEN TRIM(b.customer_code) LIKE 'EM%' THEN 'Interno'
+                 WHEN TRIM(b.customer_code) LIKE 'PM%' THEN 'Proveedor'
+                 ELSE 'Externo' END,
             ISNULL(dt.IdBusinessType, 0),
             x.AddressCode,
             a.AddressName,
