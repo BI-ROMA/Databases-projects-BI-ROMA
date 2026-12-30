@@ -15,7 +15,7 @@ SELECT
     d.Number,
     d.DocumentDate,
     d.DocumentStatus,
-    o.OrderNumber,
+    o.OrderCode,
     d.IsActive
 FROM dbo.DimDocuments d
 LEFT JOIN dbo.DimOrders o

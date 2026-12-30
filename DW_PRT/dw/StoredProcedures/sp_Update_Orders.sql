@@ -12,7 +12,8 @@
   Montos : TotalSaleWithoutIGV = line_total y TotalSaleWithIGV = line_gtotal (asi vienen del pedido).
            El descuento de cabecera (DiscountF) se informa prorrateado: Goal no lo resta del total.
   Bonif. : line_type = 'BONIFICATION' o descuento 100 -> IsBonus = 1 y costo total 0, como Roma.
-  Codigos: cliente sin domicilio (CL0009407-001 -> CL0009407) y el domicilio aparte en AddressCode
+  Codigos: pedido = order_number (200000537), el mismo codigo de Datamart_Pretoria.DimOrders;
+           cliente sin domicilio (CL0009407-001 -> CL0009407) y el domicilio aparte en AddressCode
            (001); almacen de la linea o, si no viene, el de la cabecera. Item = numero de linea unico dentro del pedido (Goal repite line_number).
   Uso    : EXEC dw.sp_Update_Orders;                      -- mes actual
            EXEC dw.sp_Update_Orders @Period = '202612';
@@ -48,7 +49,7 @@ BEGIN
         SELECT
             @Period,
             CONVERT(char(8), o.order_date, 112),
-            TRIM(o.order_code),
+            CONVERT(varchar(50), o.order_number),
             ROW_NUMBER() OVER (PARTITION BY o.id ORDER BY l.line_number, l.id),
             COALESCE(NULLIF(TRIM(p.code), ''), NULLIF(TRIM(l.product_code), '')),
             NULLIF(LEFT(c.Code, CHARINDEX('-', c.Code + '-') - 1), ''),
@@ -101,7 +102,7 @@ BEGIN
           AND o.order_type IN ('PV', 'SALE', 'RETURN')
           AND o.order_date >= @Ini
           AND o.order_date <  @Fin
-          AND NULLIF(TRIM(o.order_code), '') IS NOT NULL;
+          AND o.order_number IS NOT NULL;
 
         COMMIT TRANSACTION;
 

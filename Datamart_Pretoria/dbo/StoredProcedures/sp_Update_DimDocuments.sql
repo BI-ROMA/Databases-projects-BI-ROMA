@@ -3,7 +3,7 @@
   Origen : DW_PRT.goal.sales_invoices (comprobantes de venta), solo company_id = 19 y sin deleted_at.
            Entran los validos y los anulados: DocumentStatus dice cual es cual ('posted' / 'voided').
   Periodo: el de la fecha del pedido (como Fact_Sales); invoice_date si el comprobante no tiene pedido.
-  Requiere: DimOrders del mismo periodo (pedido no encontrado -> IdOrder 0)
+  Requiere: DimOrders del mismo periodo; el pedido se busca por su numero (no encontrado -> IdOrder 0)
   Llave  : DocumentCode (BR01-00000001)
   Tipo   : document_type_sunat 01 = FT, 03 = BV, 07 = NC, 08 = ND
   Fila 0 : 'SIN DOCUMENTO'
@@ -69,7 +69,7 @@ BEGIN
         LEFT JOIN DW_PRT.goal.orders o
             ON o.id = si.order_id AND o.company_id = @CompanyId
         LEFT JOIN dbo.DimOrders dor
-            ON dor.OrderCode = TRIM(o.order_code) COLLATE DATABASE_DEFAULT
+            ON dor.OrderCode = CONVERT(varchar(50), o.order_number)
         WHERE si.company_id = @CompanyId
           AND si.deleted_at IS NULL
           AND ISNULL(o.order_date, si.invoice_date) >= @Ini

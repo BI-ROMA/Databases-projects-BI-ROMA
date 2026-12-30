@@ -70,7 +70,7 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   - Lo que deja de venir activo queda con `IsActive = 'I'`; nunca se borra.
   - Solo se actualiza la fila que cambio (comparacion con INTERSECT).
   - Toda dimension lleva un indice unico en su llave de negocio (`PK_<Tabla>_<Llave>`) y, si tiene `IsActive`, un
-    CHECK `CK_<Tabla>_IsActive` ('A' o 'I', sin NULL). `DimOrders` y `DimDocuments` todavia no tienen el CHECK.
+    CHECK `CK_<Tabla>_IsActive` ('A' o 'I', sin NULL). `DimDocuments` todavia no tiene el CHECK.
   - Antes del paso 1, `sp_Update_AllDimensions` valida las 19 tablas de Goal que leen las dimensiones: si una esta vacia,
     tiene menos de la mitad de las filas activas de su dimension o tiene dos cargas de Airbyte a la vez
     (`_airbyte_generation_id`), se detiene sin tocar nada, deja el motivo en `DimXProcessETL` (paso 0) y el job falla; la
@@ -114,6 +114,11 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   promociones: `CreateDate` es el alta de la fila y `UpdateDate` lo pone el trigger. Las lineas guardan la promocion
   por su uuid, que Airbyte no trae en `goal.promotions`: hasta entonces ventas y pedidos van a 0 'SIN PROMOCION' e
   `IsPromotion` sale de la linea (trae codigo de promocion o es bonificacion).
+- Pedidos (`DimOrders`): el codigo (`OrderCode`) es `order_number` de Goal (`200000537`; regla del usuario, 2026-12-30), no
+  `order_code` (`111019-2612-200000537-8`), que no se guarda. `dw.Orders` y `dw.Sales` llevan el mismo codigo. El numero es
+  unico en la empresa: si Goal repitiera uno, `sp_Update_DimOrders` se detiene sin tocar nada. Anulacion: codigo (`NO_STOCK`,
+  `MASS_CANCEL`...), motivo (el texto de Goal) y fecha (`cancelled_at`); en el cubo, el anulado que no trae codigo o motivo
+  sale 'SIN CODIGO' / 'SIN MOTIVO' y el pedido no anulado queda en blanco.
 - Dias de visita (`DimVisitDay`): el nombre se arma desde el codigo, en mayuscula y sin tildes (`MARTES Y JUEVES`,
   `LUNES A SABADO`), y `VisitDayNameShort` con la inicial de cada dia (L M X J V S D; miercoles = X): `M-J`.
 - Supervisores (`DimSupervisors`): los carga `sp_Update_DimSupervisors` desde `goal.employees` con el cargo

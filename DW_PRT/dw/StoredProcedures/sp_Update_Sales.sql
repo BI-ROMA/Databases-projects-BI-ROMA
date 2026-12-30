@@ -12,7 +12,8 @@
            la linea de pedido).
   Costo  : la factura no trae costo: se toma el cost_price de la linea de pedido, llevado a pieza.
   Bonif. : line_type = 'BONIFICATION' en el pedido o descuento 100 -> IsBonus = 1 y costo total 0.
-  Codigos: producto por product_code (product_id viene vacio en muchas lineas); cliente sin
+  Codigos: pedido = order_number, como dw.Orders;
+           producto por product_code (product_id viene vacio en muchas lineas); cliente sin
            domicilio y el domicilio aparte en AddressCode (CL0009407-001 -> CL0009407 y 001); almacen
            del comprobante, si no el de la linea de pedido, si no el del pedido.
   Copias : Goal a veces emite dos veces el mismo comprobante (12/12/2026: 75 pedidos). Si dos
@@ -87,7 +88,7 @@ BEGIN
             @Period,
             CONVERT(char(8), d.SaleDate, 112),
             TRIM(si.document_code),
-            NULLIF(TRIM(o.order_code), ''),
+            CONVERT(varchar(50), o.order_number),
             ROW_NUMBER() OVER (PARTITION BY si.id ORDER BY il.line_number, il.id),
             COALESCE(NULLIF(TRIM(il.product_code), ''), NULLIF(TRIM(ol.product_code), '')),
             NULLIF(LEFT(c.Code, CHARINDEX('-', c.Code + '-') - 1), ''),

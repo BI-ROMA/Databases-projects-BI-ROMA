@@ -2,8 +2,9 @@
   Check-Dimensions.sql: diagnostico de las dimensiones de Datamart_Pretoria. Solo lee.
   Uso  : abrirlo en SSMS contra RBI y ejecutarlo completo (unos 20 segundos).
   Leer : los bloques 1, 7 y 8 informan; en los demas, cero filas = todo bien. Son normales, porque Goal
-         no trae el dato: en el 3, IdPromotion (hasta que llegue el uuid) e IdUbigeo; en el 5, ProductCodeX
-         y la direccion y las coordenadas del cliente. El bloque 4 da dos resultados.
+         no trae el dato: en el 3, IdPromotion (hasta que llegue el uuid) e IdUbigeo; en el 5, ProductCodeX,
+         la direccion y las coordenadas del cliente y la anulacion de los pedidos que no estan anulados.
+         El bloque 4 da dos resultados.
 ==================================================================================================*/
 USE Datamart_Pretoria;
 SET NOCOUNT ON;
@@ -26,7 +27,7 @@ INSERT INTO @Dim (Tabla, Id, Llave) VALUES
     ('DimTeamGroups', 'IdTeamGroup', 'TeamGroupCode'),    ('DimTeams', 'IdTeam', 'TeamCode'),
     ('DimTerritories', 'IdTerritory', 'TerritoryCode'),   ('DimUbigeos', 'IdUbigeo', 'UbigeoCode'),
     ('DimUnits', 'IdUnit', 'UnitCode'),                   ('DimVisitDay', 'IdVisitDay', 'VisitDayCode'),
-    ('DimWarehouses', 'IdWarehouse', 'WarehouseCode');
+    ('DimWarehouses', 'IdWarehouse', 'WarehouseCode'),    ('DimOrders', 'IdOrder', 'OrderCode');
 UPDATE d SET Activo = c.name
 FROM @Dim d INNER JOIN sys.columns c ON c.object_id = OBJECT_ID('dbo.' + d.Tabla) AND c.name IN ('IsActive', 'Active');
 
