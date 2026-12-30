@@ -94,6 +94,13 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
 - Contenido (`DimProducts.ProductContent`): Goal no lo tiene, sale del nombre. Es la primera medida (numero + GR, ML,
   KG, LT, MT u OZ: `400 ML`, `1.3 KG`; en un pack, la del producto principal) o, si no hay, el primer conteo `x N`
   (`3 UND`, `4 ROLLOS`); sin ninguno, NULL ('SIN CONTENIDO' en el cubo). El SP solo lo llena si esta en NULL.
+- Promociones (`DimPromotions`): una fila por promocion de `goal.promotions` (todas, activas e inactivas), con
+  `promotion_number` de codigo. Tipo 'BONIFICACION' / 'DESCUENTO' (`promo_bonification_type` P / D), condicion
+  'POR PRODUCTO' / 'POR MONTO' (`promo_type`), escalas 'UNA' / 'VARIAS' (`promo_factor`), vigencia, proveedor y el
+  estado de Goal (`promo_status`); en `cube.DimPromotions` el proveedor va como texto. Goal no trae fechas de las
+  promociones: `CreateDate` es el alta de la fila y `UpdateDate` lo pone el trigger. Las lineas guardan la promocion
+  por su uuid, que Airbyte no trae en `goal.promotions`: hasta entonces ventas y pedidos van a 0 'SIN PROMOCION' e
+  `IsPromotion` sale de la linea (trae codigo de promocion o es bonificacion).
 - Dias de visita (`DimVisitDay`): el nombre se arma desde el codigo, en mayuscula y sin tildes (`MARTES Y JUEVES`,
   `LUNES A SABADO`), y `VisitDayNameShort` con la inicial de cada dia (L M X J V S D; miercoles = X): `M-J`.
 - Supervisores (`DimSupervisors`): los carga `sp_Update_DimSupervisors` desde `goal.employees` con el cargo

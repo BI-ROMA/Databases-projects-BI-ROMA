@@ -2,7 +2,7 @@
   dbo.sp_Update_Fact_Sales
   Origen  : DW_PRT.dw.Sales (lineas de comprobantes validos), periodo completo
   Requiere: dimensiones del dia ya cargadas (sp_Update_AllDimensions). Este SP refresca antes
-            DimDates (hasta hoy), DimPromotions y DimOrders y DimDocuments del periodo.
+            DimDates (hasta hoy) y DimOrders y DimDocuments del periodo.
   Reglas  : - Cartera = la del pedido. Mesa, equipo, canal, supervisor y jefe de venta salen de
               DimHistoryPortfolios del periodo; si la cartera no tiene foto, de DimPortfolios/DimTeams.
             - Vendedor = el del pedido. Vacio o el generico de Goal ("-Ningun empleado del
@@ -18,7 +18,9 @@
             - Unidad: IdUnit = unidad de la linea (unit_of_measure) cruzada por codigo con DimUnits;
               si no cruza, 0 'SIN UNIDAD'.
             - Todo cruce que no encuentra su fila va a 0: no se pierde ninguna linea.
-            - Bonificacion: peso en 0, como Roma. IsPromotion = promocion o bonificacion.
+            - Bonificacion: peso en 0, como Roma. IsPromotion = la linea trae promocion o es bonificacion.
+            - Promocion: IdPromotion = 0 hasta que Airbyte traiga el uuid de goal.promotions (las lineas
+              guardan la promocion por su uuid y DimPromotions va por promotion_number).
             - No se copia la "correccion de margen negativo" de Roma.
   Uso     : EXEC dbo.sp_Update_Fact_Sales;                      -- mes actual
             EXEC dbo.sp_Update_Fact_Sales @Period = '202612';
@@ -50,7 +52,6 @@ BEGIN
     -- PASO 2: dimensiones que dependen del periodo (cada SP con su propia transaccion)
     ----------------------------------------------------------------------------------------
     EXEC dbo.sp_Update_DimDates @Forzar = 1;   -- DimDates solo llega hasta hoy
-    EXEC dbo.sp_Update_DimPromotions;
     EXEC dbo.sp_Update_DimOrders @Period = @Period;
     EXEC dbo.sp_Update_DimDocuments @Period = @Period;
 
@@ -77,7 +78,7 @@ BEGIN
             ISNULL(pr.IdSupplier, 0)                                         AS IdSupplier,
             ISNULL(pr.IdClassification, 0)                                   AS IdClassification,
             ISNULL(pr.IdProduct, 0)                                          AS IdProduct,
-            ISNULL(pm.IdPromotion, 0)                                        AS IdPromotion,
+            0                                                                AS IdPromotion,   -- sin uuid en goal.promotions todavia
             ISNULL(c.IdCustomer, 0)                                          AS IdCustomer,
             ISNULL(c.IdBusinessType, 0)                                      AS IdBusinessType,
             ISNULL(c.IdUbigeo, 0)                                            AS IdUbigeo,
@@ -92,7 +93,7 @@ BEGIN
             ISNULL(d.IdDocument, 0)                                              AS IdDocument,
             COALESCE(w.IdWarehouse, br.IdWarehouse, 0)                       AS IdWarehouse,
             a.IsBonus,
-            CASE WHEN a.IsBonus = 1 OR pm.IdPromotion IS NOT NULL THEN 1 ELSE 0 END AS IsPromotion,
+            CASE WHEN a.IsBonus = 1 OR NULLIF(a.PromotionCode, '') IS NOT NULL THEN 1 ELSE 0 END AS IsPromotion,
             a.Item,
             ISNULL(un.IdUnit, 0)                                             AS IdUnit,
             CONVERT(int, a.Pieces)                                           AS Pieces,
@@ -142,8 +143,6 @@ BEGIN
             ON pr.ProductCode = a.ProductCode COLLATE DATABASE_DEFAULT
         LEFT JOIN dbo.DimWarehouses w
             ON w.WarehouseCode = a.WarehouseCode COLLATE DATABASE_DEFAULT
-        LEFT JOIN dbo.DimPromotions pm
-            ON pm.PromotionCode = a.PromotionCode COLLATE DATABASE_DEFAULT
         LEFT JOIN dbo.DimUnits un
             ON un.UnitCode = a.Unit COLLATE DATABASE_DEFAULT
         WHERE a.Period = @Period;
