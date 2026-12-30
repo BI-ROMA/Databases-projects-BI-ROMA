@@ -8,6 +8,10 @@ CREATE TABLE [dbo].[DimBrands] (
 );
 GO
 
+CREATE UNIQUE NONCLUSTERED INDEX [PK_DimBrands_BrandCode]
+    ON [dbo].[DimBrands]([BrandCode] ASC);
+GO
+
 ALTER TABLE [dbo].[DimBrands]
     ADD CONSTRAINT [DF_DimBrands_CreateDate] DEFAULT (getdate()) FOR [CreateDate];
 GO
@@ -18,6 +22,10 @@ GO
 
 ALTER TABLE [dbo].[DimBrands]
     ADD CONSTRAINT [PK_DimBrands] PRIMARY KEY CLUSTERED ([IdBrand] ASC);
+GO
+
+ALTER TABLE [dbo].[DimBrands]
+    ADD CONSTRAINT [CK_DimBrands_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
 GO
 
 CREATE TRIGGER [dbo].[trg_DimBrands_log]

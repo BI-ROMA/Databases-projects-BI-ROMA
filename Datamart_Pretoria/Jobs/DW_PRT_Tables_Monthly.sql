@@ -2,9 +2,9 @@
   Job     : DW_PRT Tables Monthly
   Que hace: carga de noche de DW_PRT desde DW_PRT.goal
               1. dw.sp_Update_Sales -> ventas (facturas validas) del mes anterior y del mes actual
-  Horario : 23:30 y 04:30. Airbyte sincroniza ventas con el cron 0 0 22,3 * * ? * en hora de Peru
-            (22:00 y 03:00); cada corrida recoge la sincronizacion anterior.
-  Sigue   : PRETORIA Fact Sales, 15 minutos despues.
+  Horario : 02:30 y 15:30 (cambiado en RBI el 2026-12-23). La corrida de las 02:30 recoge la carga de
+            Airbyte de la madrugada, que termina cerca de las 02:01.
+  Sigue   : PRETORIA Fact Sales, a las 04:45 y 23:45.
   Uso     : ejecutar en RBI. Se puede volver a ejecutar: borra el job con este nombre (y su
             historial) y lo crea de nuevo.
 ==================================================================================================*/
@@ -44,21 +44,21 @@ EXEC dw.sp_Update_Sales @CurrentPeriod;',
 
 EXEC msdb.dbo.sp_add_jobschedule
     @job_id            = @JobId,
-    @name              = N'DW_PRT Monthly 23:30',
+    @name              = N'DW_PRT Monthly 02:30',
     @enabled           = 1,
     @freq_type         = 4,      -- diario
     @freq_interval     = 1,
     @freq_subday_type  = 1,      -- una vez
-    @active_start_time = 233000;
+    @active_start_time = 23000;
 
 EXEC msdb.dbo.sp_add_jobschedule
     @job_id            = @JobId,
-    @name              = N'DW_PRT Monthly 04:30',
+    @name              = N'DW_PRT Monthly 3:30',    -- 15:30 (el nombre es el que tiene en RBI)
     @enabled           = 1,
     @freq_type         = 4,
     @freq_interval     = 1,
     @freq_subday_type  = 1,
-    @active_start_time = 43000;
+    @active_start_time = 153000;
 
 EXEC msdb.dbo.sp_add_jobserver @job_id = @JobId, @server_name = N'(local)';
 

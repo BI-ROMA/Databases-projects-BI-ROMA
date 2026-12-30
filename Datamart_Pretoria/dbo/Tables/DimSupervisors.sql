@@ -47,6 +47,10 @@ ALTER TABLE [dbo].[DimSupervisors]
     ADD CONSTRAINT [PK_DimSupervisors] PRIMARY KEY CLUSTERED ([IdSupervisor] ASC);
 GO
 
+ALTER TABLE [dbo].[DimSupervisors]
+    ADD CONSTRAINT [CK_DimSupervisors_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
+GO
+
 CREATE TRIGGER [dbo].[trg_DimSupervisors_log]
 ON [dbo].[DimSupervisors]
 AFTER UPDATE

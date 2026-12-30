@@ -37,6 +37,10 @@ ALTER TABLE [dbo].[DimSellers]
     ADD CONSTRAINT [PK_DimSellers] PRIMARY KEY CLUSTERED ([IdSeller] ASC);
 GO
 
+ALTER TABLE [dbo].[DimSellers]
+    ADD CONSTRAINT [CK_DimSellers_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
+GO
+
 CREATE TRIGGER [dbo].[trg_DimSellers_log]
 ON [dbo].[DimSellers]
 AFTER UPDATE

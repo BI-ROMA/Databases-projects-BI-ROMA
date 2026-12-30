@@ -5,7 +5,7 @@
   anticipacion). Igual al de Roma, salvo que aqui hay un feriado por sede.
   Manual : DimCalendar.FlHolidayChiclayo, FlHolidayJaen, FlHolidayPiura (1 = no habil).
   Regla  : DimDates lleva un solo calculo general: un dia es feriado solo si lo es en las tres
-           sedes. El feriado de una sola sede se consulta en DimCalendar.
+           sedes. Los dias habiles de cada zona, con sus propios feriados, estan en cube.DimCalendar.
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimDates]
     @Forzar bit = 0          -- 1 = ejecuta a cualquier hora (el job sigue usando 0)

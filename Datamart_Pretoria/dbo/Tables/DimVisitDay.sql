@@ -10,6 +10,10 @@ CREATE TABLE [dbo].[DimVisitDay] (
 );
 GO
 
+CREATE UNIQUE NONCLUSTERED INDEX [PK_DimVisitDay_VisitDayCode]
+    ON [dbo].[DimVisitDay]([VisitDayCode] ASC);
+GO
+
 ALTER TABLE [dbo].[DimVisitDay]
     ADD CONSTRAINT [DF_DimVisitDay_CreateDate] DEFAULT (getdate()) FOR [CreateDate];
 GO
@@ -20,6 +24,10 @@ GO
 
 ALTER TABLE [dbo].[DimVisitDay]
     ADD CONSTRAINT [PK_DimVisitDay] PRIMARY KEY CLUSTERED ([IdVisitDay] ASC);
+GO
+
+ALTER TABLE [dbo].[DimVisitDay]
+    ADD CONSTRAINT [CK_DimVisitDay_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
 GO
 
 CREATE TRIGGER [dbo].[trg_DimVisitDay_log]

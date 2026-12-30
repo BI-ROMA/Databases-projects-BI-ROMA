@@ -5,6 +5,10 @@ CREATE TABLE [dbo].[DimIDTypes] (
 );
 GO
 
+CREATE UNIQUE NONCLUSTERED INDEX [PK_DimIDTypes_IDTypeCode]
+    ON [dbo].[DimIDTypes]([IDTypeCode] ASC);
+GO
+
 ALTER TABLE [dbo].[DimIDTypes]
     ADD CONSTRAINT [PK_DimIDTypes] PRIMARY KEY CLUSTERED ([IdIDType] ASC);
 GO

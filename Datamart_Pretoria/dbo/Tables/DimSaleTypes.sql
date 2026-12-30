@@ -6,6 +6,10 @@ CREATE TABLE [dbo].[DimSaleTypes] (
 );
 GO
 
+CREATE UNIQUE NONCLUSTERED INDEX [PK_DimSaleTypes_SaleTypeCode]
+    ON [dbo].[DimSaleTypes]([SaleTypeCode] ASC);
+GO
+
 ALTER TABLE [dbo].[DimSaleTypes]
     ADD CONSTRAINT [PK_DimSaleTypes] PRIMARY KEY CLUSTERED ([IdSaleType] ASC);
 GO

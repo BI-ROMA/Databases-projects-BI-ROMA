@@ -49,3 +49,7 @@ GO
 ALTER TABLE [dbo].[DimHistoryPortfolios]
     ADD CONSTRAINT [PK_DimHistoryPortfolios] PRIMARY KEY CLUSTERED ([Period] ASC, [IdPortfolio] ASC);
 GO
+
+ALTER TABLE [dbo].[DimHistoryPortfolios]
+    ADD CONSTRAINT [CK_DimHistoryPortfolios_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
+GO

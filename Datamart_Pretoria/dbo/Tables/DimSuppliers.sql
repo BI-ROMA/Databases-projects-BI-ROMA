@@ -4,11 +4,14 @@ CREATE TABLE [dbo].[DimSuppliers] (
     [SupplierName]      VARCHAR (200) NULL,
     [SupplierNameShort] VARCHAR (100) NULL,
     [SupplierLogin]     VARCHAR (50)  NULL,
-    [Segment]           CHAR (1)      NULL,
     [IsActive]          CHAR (1)      NULL,
     [CreateDate]        DATETIME      NULL,
     [UpdateDate]        DATETIME      NULL
 );
+GO
+
+CREATE UNIQUE NONCLUSTERED INDEX [PK_DimSuppliers_SupplierCode]
+    ON [dbo].[DimSuppliers]([SupplierCode] ASC);
 GO
 
 ALTER TABLE [dbo].[DimSuppliers]
@@ -25,6 +28,10 @@ GO
 
 ALTER TABLE [dbo].[DimSuppliers]
     ADD CONSTRAINT [PK_DimSuppliers] PRIMARY KEY CLUSTERED ([IdSupplier] ASC);
+GO
+
+ALTER TABLE [dbo].[DimSuppliers]
+    ADD CONSTRAINT [CK_DimSuppliers_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
 GO
 
 CREATE TRIGGER [dbo].[trg_DimSuppliers_log]

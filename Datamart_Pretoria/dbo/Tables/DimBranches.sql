@@ -9,6 +9,10 @@ CREATE TABLE [dbo].[DimBranches] (
 );
 GO
 
+CREATE UNIQUE NONCLUSTERED INDEX [PK_DimBranches_BranchCode]
+    ON [dbo].[DimBranches]([BranchCode] ASC);
+GO
+
 ALTER TABLE [dbo].[DimBranches]
     ADD CONSTRAINT [FK_DimBranches_DimWarehouses] FOREIGN KEY ([IdWarehouse]) REFERENCES [dbo].[DimWarehouses] ([IdWarehouse]);
 GO
@@ -23,6 +27,10 @@ GO
 
 ALTER TABLE [dbo].[DimBranches]
     ADD CONSTRAINT [PK_DimBranches] PRIMARY KEY CLUSTERED ([IdBranch] ASC);
+GO
+
+ALTER TABLE [dbo].[DimBranches]
+    ADD CONSTRAINT [CK_DimBranches_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
 GO
 
 CREATE TRIGGER [dbo].[trg_DimBranches_log]

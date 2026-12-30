@@ -69,6 +69,10 @@ ALTER TABLE [dbo].[DimPortfolios]
     ADD CONSTRAINT [PK_DimPortfolios] PRIMARY KEY CLUSTERED ([IdPortfolio] ASC);
 GO
 
+ALTER TABLE [dbo].[DimPortfolios]
+    ADD CONSTRAINT [CK_DimPortfolios_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
+GO
+
 CREATE TRIGGER [dbo].[trg_DimPortfolios_log]
 ON [dbo].[DimPortfolios]
 AFTER UPDATE

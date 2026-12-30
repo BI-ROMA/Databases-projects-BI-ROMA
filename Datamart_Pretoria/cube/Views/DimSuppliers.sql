@@ -12,7 +12,6 @@ SELECT
     s.SupplierCode,
     s.SupplierName,
     s.SupplierNameShort,
-    s.Segment,
     s.IsActive
 FROM dbo.DimSuppliers s;
 GO

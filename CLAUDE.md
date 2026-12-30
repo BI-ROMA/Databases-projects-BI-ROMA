@@ -51,6 +51,9 @@ lo resuelve Roma y hacerlo igual, salvo que el usuario decida otra cosa.
 
 Acceso a RBI: autenticacion de Windows. No hay sqlcmd ni sqlpackage; todo va por System.Data.SqlClient
 desde Windows PowerShell 5.1, partiendo los archivos por las lineas `GO`.
+DW_PRT y Datamart_Pretoria estan en recuperacion SIMPLE y PAGE_VERIFY CHECKSUM, como las de Roma; las opciones van en
+los `.sqlproj`. DW_PRT no se respalda (decision del usuario, 2026-12-30): es de paso y todo vuelve con Airbyte y los SP,
+salvo las cuotas (`dw.Goals`), que se cargan otra vez desde el archivo del area comercial.
 El servidor de Extractors (192.168.2.53) no esta en el dominio: se entra con un login SQL que el usuario guarda
 cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clixml ...`) y se pasa con `-Credential`.
 
@@ -66,11 +69,18 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   - La fila 0 es "sin dato" (`'SIN ...'`). Lo que no cruza va a 0.
   - Lo que deja de venir activo queda con `IsActive = 'I'`; nunca se borra.
   - Solo se actualiza la fila que cambio (comparacion con INTERSECT).
+  - Toda dimension lleva un indice unico en su llave de negocio (`PK_<Tabla>_<Llave>`) y, si tiene `IsActive`, un
+    CHECK `CK_<Tabla>_IsActive` ('A' o 'I', sin NULL). `DimOrders` y `DimDocuments` todavia no tienen el CHECK.
+  - Antes del paso 1, `sp_Update_AllDimensions` valida las 19 tablas de Goal que leen las dimensiones: si una esta vacia,
+    tiene menos de la mitad de las filas activas de su dimension o tiene dos cargas de Airbyte a la vez
+    (`_airbyte_generation_id`), se detiene sin tocar nada, deja el motivo en `DimXProcessETL` (paso 0) y el job falla; la
+    corrida siguiente lo reintenta. Si Goal bajo tanto a proposito, correrlo una vez con `@ValidateGoal = 0`.
+    Una dimension nueva que lee otra tabla de Goal la agrega a esa lista.
   - Los campos que se corrigen a mano (p. ej. `SupplierNameShort`) el SP solo los llena si estan en NULL.
     Excepcion: el nombre corto de personas (`SellerNameShort`, `SupervisorNameShort`) sale siempre de Goal: nombre y
     primer apellido (`first_name` + `last_name` de `goal.employees`: `JORGE BURGA`); el vendedor sin ficha de empleado
     (cruce por login) usa las dos primeras palabras de su nombre. El de los jefes, que se llenan a mano, va igual.
-  - Cada dimension que carga un SP, y la que se llena a mano (`DimSalesHeads`), tiene un trigger
+  - Cada dimension que carga un SP, y lo que se llena a mano (`DimSalesHeads` y los feriados de `DimCalendar`), tiene un trigger
     `trg_<Tabla>_log` que deja el antes y el despues en `DimXProcessLOG`. No lo llevan `DimDates` (se calcula),
     `DimOrders` y `DimDocuments` (van con su hecho), `DimHistoryPortfolios` (ya es la historia) ni las tablas fijas.
     Los SP ponen su `RunId` con `sp_set_session_context N'RunId'`; un cambio sin RunId es una correccion a mano.
@@ -91,6 +101,9 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   Van siempre al final de la tabla, en ese orden (en Pretoria; Roma no se cambia).
 - Las unidades de medida se guardan como Id de `DimUnits` (`IdUnit`, `IdUnitMax`, `IdUnitMin`), cruzadas por
   codigo; lo que no cruza va a 0 'SIN UNIDAD'.
+- Codigo del proveedor (`DimProducts.ProductCodeX`): `supplier_catalog_code` y, si viene vacio, `external_code` (regla del
+  usuario). Goal todavia trae los dos vacios para Pretoria; cuando los llene, el job los toma solo y los extractores
+  (`COD_MATERIAL_PROVEEDOR` / `MATERIAL_PROVEEDOR`) empiezan a enviarlos.
 - Contenido (`DimProducts.ProductContent`): Goal no lo tiene, sale del nombre. Es la primera medida (numero + GR, ML,
   KG, LT, MT u OZ: `400 ML`, `1.3 KG`; en un pack, la del producto principal) o, si no hay, el primer conteo `x N`
   (`3 UND`, `4 ROLLOS`); sin ninguno, NULL ('SIN CONTENIDO' en el cubo). El SP solo lo llena si esta en NULL.
@@ -133,6 +146,12 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   a la activa de menor codigo, la 001). En el modelo, los clientes se cuentan por `CustomerCode` distinto.
   Goal guarda a los proveedores (codigo PM) con los clientes: quedan con `CustomerType` 'Proveedor' y
   `cube.DimCustomers` no los muestra, salvo que tengan venta o pedidos.
+- Feriados y dias habiles: se marcan a mano en `DimCalendar`, una columna por zona (1 = feriado; el domingo se marca solo):
+  `UPDATE dbo.DimCalendar SET FlHolidayChiclayo = 1, FlHolidayJaen = 1, FlHolidayPiura = 1 WHERE [Date] = '20270101';` y
+  despues `EXEC dbo.sp_Update_DimDates @Forzar = 1;` (o esperar al siguiente job). `DimDates` lleva el calculo general (feriado
+  solo si lo es en las tres zonas) y `cube.DimCalendar`, el de cada zona: una fila por dia y territorio, que se relaciona
+  con `DimDates` (`DateKey`) y `DimTerritories` (`IdTerritory`). Una sede nueva necesita su columna en `DimCalendar` y su
+  caso en esa vista; mientras tanto usa el calculo general.
 - Vistas del cubo tabular: esquema `cube` (`cube/Views/<Tabla>.sql`), una por dimension y por hecho, con el
   nombre de su tabla, columnas en ingles y solo las que usa el modelo (sin fechas de carga, logins ni correos).
   Los nombres en espanol los pone el modelo. El cubo (`SSAS PRETORIA`) lo arma el usuario; Claude no lo toca.
@@ -165,11 +184,11 @@ Los scripts estan en `Datamart_Pretoria/Jobs/` (no se compilan). Volver a crear 
 |---|---|---|
 | `DW_PRT Tables Daily` | cada 30 min, 06:10 a 21:40 | `dw.sp_Update_Stock`; `dw.sp_Update_Orders` mes anterior y actual |
 | `PRETORIA Fact Orders & Stock` | cada 30 min, 06:15 a 21:45 | `sp_Update_AllDimensions`; `sp_Update_Fact_Orders`; `sp_Update_Fact_Stock` |
-| `DW_PRT Tables Monthly` | 23:30 y 04:30 | `dw.sp_Update_Sales` mes anterior y actual |
+| `DW_PRT Tables Monthly` | 02:30 y 15:30 | `dw.sp_Update_Sales` mes anterior y actual |
 | `PRETORIA Fact Sales` | 23:45 y 04:45 | `sp_Update_AllDimensions`; `sp_Update_Fact_Sales` |
 
-Airbyte trae pedidos cada 30 minutos y ventas a las 22:00 y 03:00, hora de Peru. No hay avisos por correo
-cuando un job falla (RBI no tiene Database Mail).
+El horario de Airbyte lo maneja el usuario; la ultima carga de cada tabla de Goal se ve en el bloque 7 de
+`tools/Check-Dimensions.sql`. No hay avisos por correo cuando un job falla (RBI no tiene Database Mail).
 Los jobs de Roma (`DW_SR3 Tables ...`, `ROMA Fact ...`) y de Valeca no se tocan.
 
 ## tools
@@ -185,6 +204,10 @@ Los jobs de Roma (`DW_SR3 Tables ...`, `ROMA Fact ...`) y de Valeca no se tocan.
   la zona, el stock y las compras del almacen de su sede, y los maestros completos. Van a
   `Documentos\Extractores\<PROVEEDOR>\<yyyymmdd>\<sede>` (`ALICORP`, `ROMEX`; la sede por su nombre, p. ej. `CHICLAYO PROVINCIAS`, no
   su codigo). Solo lee; sirve mientras no exista el paquete SSIS de Pretoria.
+- `Check-Dimensions.sql`: diagnostico de las dimensiones en SSMS (llaves, huerfanos, fila 0, fechas, NULL en el cubo,
+  calendario, Goal contra las dimensiones, indices, opciones de las bases y pasos con error). Solo lee.
+- `Check-Goal.sql`: datos maestros de Goal por corregir (clientes, productos, direcciones, carteras, promociones), con la
+  lista codigo por codigo. Solo lee; se repite despues de corregir en Goal.
 - `RbiTools.psm1`: `New-RbiConnection`, `Connect-Rbi` (con `-Server` y `-Credential` para otro servidor), `Invoke-Sql`, `Get-SqlValue`, `Get-SqlTable`, `Show-Query`, `Invoke-SqlFile`,
   `Undo-OpenTransaction`, `Get-PretoriaJobs`, `Get-RunningJobCount`, `Wait-JobWindow`, `Start-JobAndWait`.
   El ejemplo de uso esta al inicio del archivo.

@@ -27,6 +27,10 @@ ALTER TABLE [dbo].[DimBusinessType]
     ADD CONSTRAINT [PK_DimBusinessType] PRIMARY KEY CLUSTERED ([IdBusinessType] ASC);
 GO
 
+ALTER TABLE [dbo].[DimBusinessType]
+    ADD CONSTRAINT [CK_DimBusinessType_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
+GO
+
 CREATE TRIGGER [dbo].[trg_DimBusinessType_log]
 ON [dbo].[DimBusinessType]
 AFTER UPDATE

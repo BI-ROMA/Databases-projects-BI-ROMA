@@ -22,6 +22,14 @@ ALTER TABLE [dbo].[DimWarehouses]
     ADD CONSTRAINT [PK_DimWarehouses] PRIMARY KEY CLUSTERED ([IdWarehouse] ASC);
 GO
 
+ALTER TABLE [dbo].[DimWarehouses]
+    ADD CONSTRAINT [CK_DimWarehouses_Active] CHECK ([Active] IS NOT NULL AND ([Active]='I' OR [Active]='A'));
+GO
+
+ALTER TABLE [dbo].[DimWarehouses]
+    ADD CONSTRAINT [CK_DimWarehouses_IsMain] CHECK ([IsMain] IS NOT NULL AND ([IsMain]='N' OR [IsMain]='Y'));
+GO
+
 CREATE TRIGGER [dbo].[trg_DimWarehouses_log]
 ON [dbo].[DimWarehouses]
 AFTER UPDATE

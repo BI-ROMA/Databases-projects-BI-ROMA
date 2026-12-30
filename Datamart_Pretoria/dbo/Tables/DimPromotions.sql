@@ -33,6 +33,10 @@ ALTER TABLE [dbo].[DimPromotions]
 GO
 
 ALTER TABLE [dbo].[DimPromotions]
+    ADD CONSTRAINT [CK_DimPromotions_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
+GO
+
+ALTER TABLE [dbo].[DimPromotions]
     ADD CONSTRAINT [FK_DimPromotions_DimSuppliers] FOREIGN KEY ([IdSupplier]) REFERENCES [dbo].[DimSuppliers] ([IdSupplier]);
 GO
 

@@ -28,6 +28,10 @@ CREATE TABLE [dbo].[DimDates] (
 );
 GO
 
+CREATE UNIQUE NONCLUSTERED INDEX [PK_DimDates_Date]
+    ON [dbo].[DimDates]([Date] ASC);
+GO
+
 ALTER TABLE [dbo].[DimDates]
     ADD CONSTRAINT [PK_DimDates] PRIMARY KEY CLUSTERED ([DateKey] ASC);
 GO

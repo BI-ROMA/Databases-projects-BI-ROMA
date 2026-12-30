@@ -30,6 +30,10 @@ ALTER TABLE [dbo].[DimUbigeos]
     ADD CONSTRAINT [PK_DimUbigeos] PRIMARY KEY CLUSTERED ([IdUbigeo] ASC);
 GO
 
+ALTER TABLE [dbo].[DimUbigeos]
+    ADD CONSTRAINT [CK_DimUbigeos_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
+GO
+
 CREATE TRIGGER [dbo].[trg_DimUbigeos_log]
 ON [dbo].[DimUbigeos]
 AFTER UPDATE

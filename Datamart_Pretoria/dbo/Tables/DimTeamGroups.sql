@@ -8,6 +8,10 @@ CREATE TABLE [dbo].[DimTeamGroups] (
 );
 GO
 
+CREATE UNIQUE NONCLUSTERED INDEX [PK_DimTeamGroups_TeamGroupCode]
+    ON [dbo].[DimTeamGroups]([TeamGroupCode] ASC);
+GO
+
 ALTER TABLE [dbo].[DimTeamGroups]
     ADD CONSTRAINT [DF_DimTeamGroups_CreateDate] DEFAULT (getdate()) FOR [CreateDate];
 GO
@@ -18,6 +22,10 @@ GO
 
 ALTER TABLE [dbo].[DimTeamGroups]
     ADD CONSTRAINT [PK_DimTeamGroups] PRIMARY KEY CLUSTERED ([IdTeamGroup] ASC);
+GO
+
+ALTER TABLE [dbo].[DimTeamGroups]
+    ADD CONSTRAINT [CK_DimTeamGroups_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
 GO
 
 CREATE TRIGGER [dbo].[trg_DimTeamGroups_log]

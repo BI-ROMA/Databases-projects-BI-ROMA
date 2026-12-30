@@ -8,6 +8,7 @@
        EXEC dbo.sp_Update_AllDimensions @Period = '202609';  -- periodo explicito
        EXEC dbo.sp_Update_AllDimensions @ContinueOnError = 1;-- no aborta al fallar
        EXEC dbo.sp_Update_AllDimensions @Debug = 1;          -- solo lista el plan
+       EXEC dbo.sp_Update_AllDimensions @ValidateGoal = 0;   -- carga aunque Goal haya bajado a menos de la mitad
 
    DECISIONES DE DISENO
    ----------------------------------------------------------------------------
@@ -22,12 +23,19 @@
       seguir despues de un fallo produce dimensiones a medio cargar que el
       cubo levanta como si fueran validas. Mejor parar y avisar.
 
+   3. VALIDA GOAL ANTES DEL PASO 1.
+      Se detiene sin tocar nada si una tabla de goal esta vacia, tiene menos de
+      la mitad de las filas activas de su dimension o tiene dos cargas de
+      Airbyte a la vez. El motivo queda en DimXProcessETL (paso 0, ERROR).
+      Si Goal bajo tanto a proposito, correrlo una vez con @ValidateGoal = 0.
+
    ============================================================================ */
 
 CREATE   PROCEDURE [dbo].[sp_Update_AllDimensions]
     @Period          char(6) = NULL,   -- NULL = periodo actual (yyyyMM)
     @ContinueOnError bit     = 0,
-    @Debug           bit     = 0       -- 1 = muestra el plan y no ejecuta nada
+    @Debug           bit     = 0,      -- 1 = muestra el plan y no ejecuta nada
+    @ValidateGoal    bit     = 1       -- 0 = no valida las tablas de goal
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -112,6 +120,68 @@ BEGIN
 
         RAISERROR('No existen estos procedimientos: %s', 16, 1, @Faltantes);
         RETURN;
+    END
+
+    ------------------------------------------------------------------------
+    -- VALIDACION DE GOAL: si Airbyte esta a medio cargar, no se toca nada.
+    -- Airbyte inserta la carga nueva y despues borra la anterior. Una tabla
+    -- vacia pasaria toda su dimension a 'I', y dos cargas a la vez repiten
+    -- los codigos. La corrida siguiente del job lo vuelve a intentar.
+    ------------------------------------------------------------------------
+    IF @ValidateGoal = 1
+    BEGIN
+        DECLARE @CompanyId bigint = 19;   -- empresa de Goal que carga este datamart
+
+        DECLARE @Goal TABLE
+        (
+            TableName sysname NOT NULL PRIMARY KEY,
+            GoalRows  int     NULL,       -- filas de Pretoria (todas, si la tabla no tiene empresa)
+            Loads     int     NOT NULL,   -- cargas de Airbyte que hay a la vez en la tabla
+            DimRows   int     NOT NULL    -- filas activas de su dimension
+        );
+
+        INSERT INTO @Goal (TableName, GoalRows, Loads, DimRows)
+                  SELECT 'branches',                   SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimBranches WHERE IsActive = 'A') FROM DW_PRT.goal.branches
+        UNION ALL SELECT 'brands',                     SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimBrands WHERE IsActive = 'A') FROM DW_PRT.goal.brands
+        UNION ALL SELECT 'business_partners',          SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(DISTINCT CustomerCode) FROM dbo.DimCustomers WHERE IsActive = 'A') FROM DW_PRT.goal.business_partners
+        UNION ALL SELECT 'business_partner_addresses', SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimCustomers WHERE IsActive = 'A') FROM DW_PRT.goal.business_partner_addresses
+        UNION ALL SELECT 'business_types',             COUNT(*),                                COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimBusinessType WHERE IsActive = 'A') FROM DW_PRT.goal.business_types
+        UNION ALL SELECT 'customer_channels',          COUNT(*),                                COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimChannels WHERE IsActive = 'A') FROM DW_PRT.goal.customer_channels
+        UNION ALL SELECT 'employees',                  SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimSupervisors WHERE IsActive = 'A') FROM DW_PRT.goal.employees
+        UNION ALL SELECT 'portfolios',                 SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimPortfolios WHERE IsActive = 'A') FROM DW_PRT.goal.portfolios
+        UNION ALL SELECT 'product_clasifications',     SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimClassifications WHERE IsActive = 'A') FROM DW_PRT.goal.product_clasifications
+        UNION ALL SELECT 'products',                   SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimProducts WHERE IsActive = 'A') FROM DW_PRT.goal.products
+        UNION ALL SELECT 'promotions',                 SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimPromotions WHERE IsActive = 'A') FROM DW_PRT.goal.promotions
+        UNION ALL SELECT 'sales_schedules',            SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimVisitDay WHERE IsActive = 'A') FROM DW_PRT.goal.sales_schedules
+        UNION ALL SELECT 'sales_team_groups',          SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimTeams WHERE IsActive = 'A') FROM DW_PRT.goal.sales_team_groups
+        UNION ALL SELECT 'sales_teams',                COUNT(*),                                COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimTeamGroups WHERE IsActive = 'A') FROM DW_PRT.goal.sales_teams
+        UNION ALL SELECT 'sellers',                    SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimSellers WHERE IsActive = 'A') FROM DW_PRT.goal.sellers
+        UNION ALL SELECT 'suppliers',                  SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimSuppliers WHERE IsActive = 'A') FROM DW_PRT.goal.suppliers
+        UNION ALL SELECT 'ubigeos',                    COUNT(*),                                COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimUbigeos WHERE IsActive = 'A') FROM DW_PRT.goal.ubigeos
+        UNION ALL SELECT 'unit_measures',              SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimUnits WHERE IsActive = 'A') FROM DW_PRT.goal.unit_measures
+        UNION ALL SELECT 'warehouses',                 SUM(IIF(company_id = @CompanyId, 1, 0)), COUNT(DISTINCT _airbyte_generation_id), (SELECT COUNT(*) FROM dbo.DimWarehouses WHERE Active = 'A') FROM DW_PRT.goal.warehouses;
+
+        DECLARE @GoalError nvarchar(2000) =
+            (SELECT STRING_AGG(CONCAT(TableName, CASE WHEN ISNULL(GoalRows, 0) = 0 THEN ' (vacia)'
+                                                      WHEN Loads > 1 THEN ' (Airbyte la esta cargando)'
+                                                      ELSE CONCAT(' (', GoalRows, ' filas; su dimension tiene ', DimRows, ' activas)') END), ', ')
+                        WITHIN GROUP (ORDER BY TableName)
+             FROM @Goal
+             WHERE ISNULL(GoalRows, 0) = 0 OR Loads > 1 OR GoalRows < DimRows / 2.0);
+
+        IF @GoalError IS NOT NULL
+        BEGIN
+            INSERT INTO dbo.DimXProcessETL
+                (RunId, Orchestrator, StepNumber, StepName, StartedAt, FinishedAt,
+                 [Status], ErrorMessage, HostName, LoginName)
+            VALUES
+                (@RunId, @Orchestrator, 0, N'Validacion de Goal', SYSDATETIME(), SYSDATETIME(),
+                 'ERROR', @GoalError, HOST_NAME(), SUSER_SNAME());
+
+            RAISERROR('Goal esta vacio o a medio cargar: %s. No se cambio ninguna dimension.',
+                      16, 1, @GoalError) WITH LOG;
+            RETURN;
+        END
     END
 
     ------------------------------------------------------------------------

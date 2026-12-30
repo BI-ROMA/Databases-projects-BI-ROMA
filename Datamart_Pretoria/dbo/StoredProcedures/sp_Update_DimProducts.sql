@@ -15,6 +15,8 @@
             Si no hay medida, el primer conteo 'x N palabra' ('3 UND', '4 ROLLOS'). Si no hay ninguno, NULL
             (el cubo muestra 'SIN CONTENIDO'). Solo se llena si esta en NULL, como Promotion: respeta lo
             corregido a mano, y un producto sin contenido se vuelve a calcular en cada corrida.
+  Codigo X: ProductCodeX es el codigo del proveedor: supplier_catalog_code y, si viene vacio, external_code.
+            Los dos vacios -> NULL.
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
   Sin origen en Goal (quedan NULL): RetailPrice, WholeMarginPercent, RetailMarginPercent.
   Fila 0  : 'SIN PRODUCTO' (la identidad empieza en 1; la fila 0 se crea con IDENTITY_INSERT para que
@@ -86,7 +88,7 @@ BEGIN
             p.cost,                  -- por pieza; por confirmar en Goal: promedio o ultimo
             p.price,                 -- por confirmar en Goal: que equivale a la lista mayorista
             ISNULL(p.weight, 0),     -- por confirmar en Goal: kg por unidad
-            NULLIF(LEFT(TRIM(p.external_code), 250), ''),
+            NULLIF(LEFT(COALESCE(NULLIF(TRIM(p.supplier_catalog_code), ''), TRIM(p.external_code)), 250), ''),
             'A'
         FROM DW_PRT.goal.products p
         LEFT JOIN DW_PRT.goal.suppliers s

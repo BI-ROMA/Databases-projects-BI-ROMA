@@ -6,6 +6,8 @@
     <ProjectGuid>{F4590584-948E-42CE-ABAB-406F200521BF}</ProjectGuid>
     <DSP>Microsoft.Data.Tools.Schema.Sql.Sql160DatabaseSchemaProvider</DSP>
     <ModelCollation>1033, CI</ModelCollation>
+    <Recovery>SIMPLE</Recovery>
+    <PageVerify>CHECKSUM</PageVerify>
   </PropertyGroup>
   <ItemGroup>
     <None Include=".vscode\tasks.json" />

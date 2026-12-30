@@ -30,6 +30,10 @@ ALTER TABLE [dbo].[DimClassifications]
     ADD CONSTRAINT [PK_DimClassifications] PRIMARY KEY CLUSTERED ([IdClassification] ASC);
 GO
 
+ALTER TABLE [dbo].[DimClassifications]
+    ADD CONSTRAINT [CK_DimClassifications_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
+GO
+
 CREATE TRIGGER [dbo].[trg_DimClassifications_log]
 ON [dbo].[DimClassifications]
 AFTER UPDATE

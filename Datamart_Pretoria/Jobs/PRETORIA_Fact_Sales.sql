@@ -4,8 +4,8 @@
               1. sp_Update_AllDimensions -> todas las dimensiones (log en DimXProcessETL)
               2. sp_Update_Fact_Sales    -> mes anterior
               3. sp_Update_Fact_Sales    -> mes actual
-  Horario : 23:45 y 04:45, 15 minutos despues de DW_PRT Tables Monthly. La corrida de las 04:45
-            es antes de las 06:00, asi que AllDimensions agrega el dia nuevo en DimDates.
+  Horario : 04:45 y 23:45. Lee lo que dejo DW_PRT Tables Monthly a las 02:30 y a las 15:30. La corrida
+            de las 04:45 es antes de las 06:00, asi que AllDimensions agrega el dia nuevo en DimDates.
   Notas   : la venta se fecha con el dia del pedido; recargar el mes anterior recoge las facturas
             de pedidos del mes pasado. Un periodo sin datos en dw solo avisa.
   Uso     : ejecutar en RBI. Se puede volver a ejecutar: borra el job con este nombre (y su

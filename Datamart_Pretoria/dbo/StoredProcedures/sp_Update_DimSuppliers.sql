@@ -2,7 +2,7 @@
   dbo.sp_Update_DimSuppliers
   Origen : DW_PRT.goal.suppliers, solo company_id = 19 y status = 'A', con al menos un producto igual
   Fila 0 : 'SIN PROVEEDOR'
-  Manual : SupplierLogin, Segment (este SP no los toca)
+  Manual : SupplierLogin (este SP no lo toca)
   Corto  : SupplierNameShort = una o dos palabras, sin genericas (ZUR DISTRIBUIDORA S.A.C. -> ZUR).
            Solo se llena si esta en NULL, asi que respeta lo corregido a mano. Para recalcularlo,
            ponerlo en NULL.

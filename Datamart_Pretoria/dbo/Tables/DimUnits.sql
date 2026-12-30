@@ -24,6 +24,10 @@ ALTER TABLE [dbo].[DimUnits]
     ADD CONSTRAINT [PK_DimUnits] PRIMARY KEY CLUSTERED ([IdUnit] ASC);
 GO
 
+ALTER TABLE [dbo].[DimUnits]
+    ADD CONSTRAINT [CK_DimUnits_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
+GO
+
 CREATE TRIGGER [dbo].[trg_DimUnits_log]
 ON [dbo].[DimUnits]
 AFTER UPDATE

@@ -8,6 +8,10 @@ CREATE TABLE [dbo].[DimChannels] (
 );
 GO
 
+CREATE UNIQUE NONCLUSTERED INDEX [PK_DimChannels_ChannelCode]
+    ON [dbo].[DimChannels]([ChannelCode] ASC);
+GO
+
 ALTER TABLE [dbo].[DimChannels]
     ADD CONSTRAINT [DF_DimChannels_CreateDate] DEFAULT (getdate()) FOR [CreateDate];
 GO
@@ -18,6 +22,10 @@ GO
 
 ALTER TABLE [dbo].[DimChannels]
     ADD CONSTRAINT [PK_DimChannels] PRIMARY KEY CLUSTERED ([IdChannel] ASC);
+GO
+
+ALTER TABLE [dbo].[DimChannels]
+    ADD CONSTRAINT [CK_DimChannels_IsActive] CHECK ([IsActive] IS NOT NULL AND ([IsActive]='I' OR [IsActive]='A'));
 GO
 
 CREATE TRIGGER [dbo].[trg_DimChannels_log]
