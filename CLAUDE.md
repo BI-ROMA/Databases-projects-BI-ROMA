@@ -100,11 +100,11 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   `SUPERVISOR_VENTAS` (`goal.employee_positions`), cruzados por DNI, con codigo propio (`SUP001`...; el nuevo toma el
   siguiente). Nombre (apellidos y nombre), nombre corto (nombre y primer apellido), login, documento, telefono y
   correo salen de Goal. Sin el cargo o dado de baja en Goal queda con 'I'. Goal no dice de que jefe depende: el jefe
-  (`IdSalesHead`) se cambia a mano y el nuevo entra con `JV001` (Id 2, valor por defecto). El supervisor de la mesa
+  (`IdSalesHead`) se cambia a mano y el nuevo entra con `JV001` (Id 1, valor por defecto). El supervisor de la mesa
   (`DimTeams.IdSupervisor`) sale de Goal en cada corrida de `sp_Update_DimTeams`: `sales_team_groups.supervisor_id` =
   `employees.user_id`, cruzado por DNI con `DimSupervisors`; sin asignar, o con alguien que no es supervisor, va a
   0 'SIN SUPERVISOR' y el SP lo avisa. Las mesas inactivas de Goal tambien se cargan, con 'I'. No hay fila GENERAL
-  (se borro el 2026-12-29 a pedido del usuario; su Id 1 quedo sin usar en supervisores y jefes, sin renumerar).
+  (se borro el 2026-12-29 a pedido del usuario) y ese dia se renumeraron los Id: SUP001 a SUP006 = 1 a 6, JV001 = 1.
   `sp_Update_DimSupervisors` avisa de mesas con un supervisor inactivo y de supervisores sin mesa.
   La cartera (`DimPortfolios`) guarda tambien `IdSupervisor` (el de su mesa), `IdSalesHead` (el jefe de ese
   supervisor) y `SellerIsActive` (el estado de su vendedor); los calcula `sp_Update_DimPortfolios` en cada corrida

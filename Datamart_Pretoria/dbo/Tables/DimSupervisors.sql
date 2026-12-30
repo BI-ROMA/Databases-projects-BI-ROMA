@@ -32,7 +32,7 @@ ALTER TABLE [dbo].[DimSupervisors]
 GO
 
 ALTER TABLE [dbo].[DimSupervisors]
-    ADD CONSTRAINT [DF_DimSupervisors_IdSalesHead] DEFAULT ((2)) FOR [IdSalesHead];
+    ADD CONSTRAINT [DF_DimSupervisors_IdSalesHead] DEFAULT ((1)) FOR [IdSalesHead];
 GO
 
 ALTER TABLE [dbo].[DimSupervisors]
