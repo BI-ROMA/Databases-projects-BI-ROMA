@@ -18,7 +18,8 @@ CREATE TABLE [goal].[employees] (
     [last_name2]             VARCHAR (MAX) NULL,
     [updated_at]             DATETIME      NULL,
     [identity_doc_type]      VARCHAR (MAX) NULL,
-    [employee_position_id]   BIGINT        NULL
+    [employee_position_id]   BIGINT        NULL,
+    [user_id]                BIGINT        NULL
 );
 
 

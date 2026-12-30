@@ -99,13 +99,17 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
 - Supervisores (`DimSupervisors`): los carga `sp_Update_DimSupervisors` desde `goal.employees` con el cargo
   `SUPERVISOR_VENTAS` (`goal.employee_positions`), cruzados por DNI, con codigo propio (`SUP001`...; el nuevo toma el
   siguiente). Nombre (apellidos y nombre), nombre corto (nombre y primer apellido), login, documento, telefono y
-  correo salen de Goal. Sin el cargo o dado de baja en Goal queda con 'I'. Goal no dice de que jefe depende ni que mesa lleva:
-  el jefe (`IdSalesHead`) se cambia a mano y el nuevo entra con `JV001` (Id 2, valor por defecto); el supervisor se
-  asigna a mano a la mesa (`DimTeams.IdSupervisor`), y una mesa sin asignar queda con GENERAL. El SP avisa de mesas
-  con un supervisor inactivo y de supervisores sin mesa.
+  correo salen de Goal. Sin el cargo o dado de baja en Goal queda con 'I'. Goal no dice de que jefe depende: el jefe
+  (`IdSalesHead`) se cambia a mano y el nuevo entra con `JV001` (Id 2, valor por defecto). El supervisor de la mesa
+  (`DimTeams.IdSupervisor`) sale de Goal en cada corrida de `sp_Update_DimTeams`: `sales_team_groups.supervisor_id` =
+  `employees.user_id`, cruzado por DNI con `DimSupervisors`; sin asignar, o con alguien que no es supervisor, va a
+  0 'SIN SUPERVISOR' y el SP lo avisa. Las mesas inactivas de Goal tambien se cargan, con 'I'. No hay fila GENERAL
+  (se borro el 2026-12-29 a pedido del usuario; su Id 1 quedo sin usar en supervisores y jefes, sin renumerar).
+  `sp_Update_DimSupervisors` avisa de mesas con un supervisor inactivo y de supervisores sin mesa.
   La cartera (`DimPortfolios`) guarda tambien `IdSupervisor` (el de su mesa), `IdSalesHead` (el jefe de ese
   supervisor) y `SellerIsActive` (el estado de su vendedor); los calcula `sp_Update_DimPortfolios` en cada corrida
-  y la foto del mes (`DimHistoryPortfolios`) los toma de ahi. No se cambian a mano en la cartera.
+  y la foto del mes (`DimHistoryPortfolios`) los toma de ahi. No se cambian a mano en la cartera. La cartera conserva
+  su mesa aunque la mesa este inactiva, y entonces queda con 'I' (aunque Goal la tenga activa).
   Jefes de venta (`DimSalesHeads`): se llenan a mano desde la estructura del area comercial, con codigo propio
   (`JV001`...), login de `goal.sellers` y DNI y correo corporativo de su ficha de empleado en Goal.
 - Clasificacion (`DimClassifications`): solo las de nivel 4 de Goal (la linea, que es la del producto), con sus

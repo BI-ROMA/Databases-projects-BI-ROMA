@@ -1,6 +1,8 @@
 /*==================================================================================================
   dbo.sp_Update_DimPortfolios
   Origen  : DW_PRT.goal.portfolios, solo company_id = 19 y status = 'A'
+  Mesa    : la de Goal (sales_team_groups), este activa o no. Si la mesa esta inactiva en Goal, la
+            cartera queda con IsActive = 'I' aunque Goal la tenga activa.
   Requiere: DimTeams, DimChannels, DimSellers y DimSupervisors ya cargadas (sin dato o inactivo -> Id 0)
   Fila 0  : 'SIN CARTERA'
   Vendedor: IdSeller = vendedor asignado hoy. Goal solo guarda la asignacion actual; la de cada mes
@@ -9,9 +11,10 @@
             departamento de ventas-") -> SIN VENDEDOR (SellerCode = -1). Vendedor que no cruza -> 0.
             Vendedor dado de baja en Goal: la cartera lo conserva mientras Goal no la reasigne (DimSellers
             lo guarda con IsActive = 'I'), para que la foto del mes muestre que tiene un vendedor inactivo.
-  Jerarquia: IdSupervisor = el supervisor de la mesa (DimTeams.IdSupervisor), IdSalesHead = el jefe de ese
-            supervisor (DimSupervisors.IdSalesHead) y SellerIsActive = estado del vendedor (DimSellers.IsActive).
-            Se calculan en cada corrida: el supervisor se cambia en la mesa y el jefe en el supervisor, no aqui.
+  Jerarquia: IdSupervisor = el supervisor de la mesa (DimTeams.IdSupervisor, que sp_Update_DimTeams toma de
+            Goal), IdSalesHead = el jefe de ese supervisor (DimSupervisors.IdSalesHead) y SellerIsActive =
+            estado del vendedor (DimSellers.IsActive). Se calculan en cada corrida: el supervisor se cambia en
+            Goal (en la mesa) y el jefe en DimSupervisors, no aqui.
             La foto del mes (DimHistoryPortfolios) los toma de esta tabla.
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
 ==================================================================================================*/
@@ -65,10 +68,10 @@ BEGIN
             sx.IsActive,
             p.created_at,
             p.updated_at,
-            'A'
+            CASE WHEN g.status <> 'A' THEN 'I' ELSE 'A' END   -- mesa inactiva -> cartera inactiva
         FROM DW_PRT.goal.portfolios p
-        LEFT JOIN DW_PRT.goal.sales_team_groups g
-            ON g.id = p.sales_team_group_id AND g.company_id = @CompanyId AND g.status = 'A'
+        LEFT JOIN DW_PRT.goal.sales_team_groups g   -- activa o no: la cartera conserva su mesa
+            ON g.id = p.sales_team_group_id AND g.company_id = @CompanyId
         LEFT JOIN dbo.DimTeams dt
             ON dt.TeamCode = TRIM(g.code) COLLATE DATABASE_DEFAULT
         LEFT JOIN DW_PRT.goal.customer_channels c

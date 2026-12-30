@@ -14,11 +14,11 @@
             identity_doc_type 1 = DNI, 2 = CE, 3 = RUC, igual que DimIDTypes; otro valor -> 0.
   Jefe    : IdSalesHead no viene de Goal. El nuevo entra con el valor por defecto de la tabla (JV001) y
             despues se cambia a mano; este SP no lo toca.
-  Mesa    : no va aqui. El supervisor se asigna a mano en DimTeams.IdSupervisor. Al final el SP avisa
+  Mesa    : no va aqui. Goal asigna el supervisor a la mesa (sales_team_groups.supervisor_id) y
+            sp_Update_DimTeams lo toma en DimTeams.IdSupervisor. Al final el SP avisa
             (nivel 10, no falla) de las mesas activas con un supervisor inactivo, de los supervisores
             activos sin mesa y de los empleados con el cargo que no tienen DNI.
-  Fila 0  : 'SIN SUPERVISOR' = dato que no cruza. GENERAL = mesa sin supervisor asignado. Las dos son
-            fijas: nunca pasan a 'I'.
+  Fila 0  : 'SIN SUPERVISOR' = dato que no cruza o mesa sin supervisor asignado. Es fija: nunca pasa a 'I'.
   Estado  : 'I' para el que ya no tiene el cargo o ya no esta activo en Goal (nunca se borra).
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
 ==================================================================================================*/
@@ -92,7 +92,7 @@ BEGIN
         BEGIN TRANSACTION;
 
         ----------------------------------------------------------------------------------------
-        -- PASO 2: filas fijas: 0 = dato que no cruza; GENERAL = mesa sin supervisor asignado.
+        -- PASO 2: fila 0 = dato que no cruza o mesa sin supervisor asignado.
         --         La fila 0 de DimSalesHeads va antes porque el supervisor la referencia (FK).
         ----------------------------------------------------------------------------------------
         IF NOT EXISTS (SELECT 1 FROM dbo.DimSalesHeads WHERE IdSalesHead = 0)
@@ -114,12 +114,6 @@ BEGIN
                 0, '-', 'SIN SUPERVISOR', 'SIN SUPERVISOR', 0, 0, 'A');
             SET IDENTITY_INSERT dbo.DimSupervisors OFF;
         END
-
-        IF NOT EXISTS (SELECT 1 FROM dbo.DimSupervisors WHERE SupervisorCode = 'GENERAL')
-            INSERT INTO dbo.DimSupervisors (
-                SupervisorCode, SupervisorName, SupervisorNameShort, IdIDType, IsActive)
-            VALUES (
-                'GENERAL', 'SUPERVISOR GENERAL', 'SUPERVISOR GENERAL', 0, 'A');
 
         ----------------------------------------------------------------------------------------
         -- PASO 3: insertar los supervisores nuevos, con el siguiente codigo SUP###
@@ -159,7 +153,6 @@ BEGIN
         FROM dbo.DimSupervisors d
         INNER JOIN #GoalSupervisors s ON s.IDNumber = d.IDNumber
         WHERE d.IdSupervisor <> 0
-          AND d.SupervisorCode <> 'GENERAL'
           AND NOT EXISTS (
             SELECT d.SupervisorName, d.SupervisorNameShort, d.SupervisorLogin, d.IdIDType, d.Phone, d.Email,
                    d.CreateDate, d.UpdateDate, d.IsActive
@@ -175,7 +168,6 @@ BEGIN
             SET d.IsActive = 'I'
         FROM dbo.DimSupervisors d
         WHERE d.IdSupervisor <> 0
-          AND d.SupervisorCode <> 'GENERAL'
           AND (d.IsActive IS NULL OR d.IsActive <> 'I')
           AND NOT EXISTS (SELECT 1 FROM #GoalSupervisors s WHERE s.IDNumber = d.IDNumber);
 
@@ -192,14 +184,13 @@ BEGIN
         WHERE t.IsActive = 'A'
           AND v.IsActive = 'I';
         IF @Msg IS NOT NULL
-            RAISERROR('Mesas activas con un supervisor inactivo (cambiar DimTeams.IdSupervisor): %s', 10, 1, @Msg) WITH NOWAIT;
+            RAISERROR('Mesas activas con un supervisor inactivo (asignar otro en Goal, sales_team_groups.supervisor_id): %s', 10, 1, @Msg) WITH NOWAIT;
 
         SET @Msg = NULL;
         SELECT @Msg = LEFT(STRING_AGG(CONVERT(nvarchar(max), CONCAT(v.SupervisorCode, ' ', v.SupervisorNameShort)), ', ')
                            WITHIN GROUP (ORDER BY v.SupervisorCode), 1800)
         FROM dbo.DimSupervisors v
         WHERE v.IdSupervisor <> 0
-          AND v.SupervisorCode <> 'GENERAL'
           AND v.IsActive = 'A'
           AND NOT EXISTS (
             SELECT 1 FROM dbo.DimTeams t
@@ -207,7 +198,7 @@ BEGIN
               AND t.IsActive = 'A'
         );
         IF @Msg IS NOT NULL
-            RAISERROR('Supervisores activos sin mesa (asignar en DimTeams.IdSupervisor): %s', 10, 1, @Msg) WITH NOWAIT;
+            RAISERROR('Supervisores activos sin mesa (asignar en Goal, sales_team_groups.supervisor_id): %s', 10, 1, @Msg) WITH NOWAIT;
 
         SET @Msg = NULL;
         SELECT @Msg = LEFT(STRING_AGG(CONVERT(nvarchar(max), CONCAT(e.id, ' ', TRIM(e.full_name))), ', ')

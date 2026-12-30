@@ -1,14 +1,19 @@
 /*==================================================================================================
   dbo.sp_Update_DimTeams
-  Origen  : DW_PRT.goal.sales_team_groups (mesas), solo company_id = 19 y status = 'A'.
+  Origen  : DW_PRT.goal.sales_team_groups (mesas), solo company_id = 19. Entran tambien las mesas
+            inactivas (IsActive = 'I' si status <> 'A'), para que sigan al dia. Si Goal trae el mismo
+            codigo activo e inactivo, va el activo.
             Nombres cruzados con Goal: ver sp_Update_DimTeamGroups.
-  Requiere: DimTeamGroups, DimBranches y DimTerritories ya cargadas (sin dato o inactivo -> Id 0)
+  Requiere: DimTeamGroups, DimBranches, DimTerritories y DimSupervisors ya cargadas (sin dato o inactivo -> Id 0)
   Territorio: la zona del codigo de mesa (FER-CHI-CEN -> CHI-CEN) cruzada con DimTerritories.TerritoryCode
+  Supervisor: el que Goal asigna a la mesa, en cada corrida (se cambia en Goal, no aqui):
+            sales_team_groups.supervisor_id = users.id = employees.user_id, y el DNI del empleado
+            (dni_number) cruza con DimSupervisors.IDNumber. Mesa sin supervisor asignado, o con alguien
+            que no esta en DimSupervisors (sin el cargo SUPERVISOR_VENTAS) -> 0 'SIN SUPERVISOR'. Al final
+            el SP avisa (nivel 10, no falla) de las mesas activas que quedan asi.
+            DimSupervisors la carga sp_Update_DimSupervisors (antes de este SP) y DimSalesHeads se llena a
+            mano: aqui solo se crean sus filas 0, porque la mesa referencia al supervisor (FK).
   Fila 0  : 'SIN MESA'
-  Manual  : IdSupervisor. La mesa nueva nace con el supervisor 'GENERAL' (0 si no existe); despues
-            se cambia a mano y este SP no lo vuelve a tocar. DimSupervisors la carga
-            sp_Update_DimSupervisors (antes de este SP) y DimSalesHeads se llena a mano: aqui solo
-            se crea su fila 0, porque la mesa referencia al supervisor (FK).
   Fechas  : CreateDate y UpdateDate son created_at y updated_at de Goal
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimTeams]
@@ -18,6 +23,7 @@ BEGIN
     SET NOCOUNT, XACT_ABORT ON;
 
     DECLARE @CompanyId bigint = 19;   -- empresa de Goal que carga este datamart
+    DECLARE @Msg       nvarchar(2000);
 
     -- Identificador de la corrida: el trigger lo lee y lo graba en DimXProcessLOG
     DECLARE @RunId uniqueidentifier = NEWID();
@@ -36,22 +42,27 @@ BEGIN
             IdTeamGroup smallint     NOT NULL,
             IdBranch    smallint     NOT NULL,
             IdTerritory smallint     NOT NULL,
+            IdSupervisor smallint    NOT NULL,
+            SupervisorUserId bigint  NULL,         -- supervisor_id de Goal, para el aviso
             CreateDate  datetime     NULL,
             UpdateDate  datetime     NULL,
             IsActive    char(1)      COLLATE DATABASE_DEFAULT NOT NULL
         );
 
         INSERT INTO #GoalTeams (
-            TeamCode, TeamName, IdTeamGroup, IdBranch, IdTerritory, CreateDate, UpdateDate, IsActive)
+            TeamCode, TeamName, IdTeamGroup, IdBranch, IdTerritory, IdSupervisor, SupervisorUserId,
+            CreateDate, UpdateDate, IsActive)
         SELECT
             TRIM(g.code),
             LEFT(TRIM(g.name), 100),
             ISNULL(dg.IdTeamGroup, 0),
             ISNULL(db.IdBranch, 0),
             ISNULL(dz.IdTerritory, 0),
+            ISNULL(dv.IdSupervisor, 0),
+            g.supervisor_id,
             g.created_at,
             g.updated_at,
-            'A'
+            CASE WHEN g.status = 'A' THEN 'A' ELSE 'I' END
         FROM DW_PRT.goal.sales_team_groups g
         LEFT JOIN DW_PRT.goal.sales_teams t
             ON t.id = g.sales_team_id AND t.status = 'A'
@@ -63,9 +74,23 @@ BEGIN
             ON db.BranchCode = TRIM(b.code) COLLATE DATABASE_DEFAULT
         LEFT JOIN dbo.DimTerritories dz
             ON dz.TerritoryCode = SUBSTRING(TRIM(g.code), CHARINDEX('-', TRIM(g.code)) + 1, 50) COLLATE DATABASE_DEFAULT
+        OUTER APPLY (   -- el empleado del usuario asignado como supervisor: uno solo, el activo primero
+            SELECT TOP (1) NULLIF(TRIM(e.dni_number), '') AS DNI
+            FROM DW_PRT.goal.employees e
+            WHERE e.user_id = g.supervisor_id
+              AND e.company_id = @CompanyId
+            ORDER BY CASE WHEN e.status = 'A' THEN 0 ELSE 1 END, e.id
+        ) e
+        LEFT JOIN dbo.DimSupervisors dv
+            ON  dv.IDNumber = e.DNI COLLATE DATABASE_DEFAULT
+            AND dv.IdSupervisor <> 0
         WHERE g.company_id = @CompanyId
-          AND g.status = 'A'
-          AND NULLIF(TRIM(g.code), '') IS NOT NULL;
+          AND NULLIF(TRIM(g.code), '') IS NOT NULL
+          AND (g.status = 'A' OR NOT EXISTS (   -- el mismo codigo activo e inactivo: va el activo
+                SELECT 1 FROM DW_PRT.goal.sales_team_groups a
+                WHERE a.company_id = @CompanyId
+                  AND a.status = 'A'
+                  AND TRIM(a.code) = TRIM(g.code)));
 
         BEGIN TRANSACTION;
 
@@ -103,15 +128,12 @@ BEGIN
         END
 
         ----------------------------------------------------------------------------------------
-        -- PASO 3: insertar las mesas nuevas, con el supervisor GENERAL
+        -- PASO 3: insertar las mesas nuevas
         ----------------------------------------------------------------------------------------
-        DECLARE @IdGeneral smallint = ISNULL(
-            (SELECT IdSupervisor FROM dbo.DimSupervisors WHERE SupervisorCode = 'GENERAL'), 0);
-
         INSERT INTO dbo.DimTeams (
             TeamCode, TeamName, IdTeamGroup, IdBranch, IdTerritory, IdSupervisor, CreateDate, UpdateDate, IsActive)
         SELECT
-            s.TeamCode, s.TeamName, s.IdTeamGroup, s.IdBranch, s.IdTerritory, @IdGeneral, s.CreateDate, s.UpdateDate, s.IsActive
+            s.TeamCode, s.TeamName, s.IdTeamGroup, s.IdBranch, s.IdTerritory, s.IdSupervisor, s.CreateDate, s.UpdateDate, s.IsActive
         FROM #GoalTeams s
         WHERE NOT EXISTS (
             SELECT 1 FROM dbo.DimTeams d
@@ -126,15 +148,18 @@ BEGIN
                 d.IdTeamGroup = s.IdTeamGroup,
                 d.IdBranch    = s.IdBranch,
                 d.IdTerritory = s.IdTerritory,
+                d.IdSupervisor = s.IdSupervisor,
                 d.CreateDate  = s.CreateDate,
                 d.UpdateDate  = s.UpdateDate,
                 d.IsActive    = s.IsActive
         FROM dbo.DimTeams d
         INNER JOIN #GoalTeams s ON s.TeamCode = d.TeamCode
         WHERE NOT EXISTS (
-            SELECT d.TeamName, d.IdTeamGroup, d.IdBranch, d.IdTerritory, d.CreateDate, d.UpdateDate, d.IsActive
+            SELECT d.TeamName, d.IdTeamGroup, d.IdBranch, d.IdTerritory, d.IdSupervisor, d.CreateDate, d.UpdateDate,
+                   d.IsActive
             INTERSECT
-            SELECT s.TeamName, s.IdTeamGroup, s.IdBranch, s.IdTerritory, s.CreateDate, s.UpdateDate, s.IsActive
+            SELECT s.TeamName, s.IdTeamGroup, s.IdBranch, s.IdTerritory, s.IdSupervisor, s.CreateDate, s.UpdateDate,
+                   s.IsActive
         );
 
         ----------------------------------------------------------------------------------------
@@ -148,6 +173,18 @@ BEGIN
           AND NOT EXISTS (SELECT 1 FROM #GoalTeams s WHERE s.TeamCode = d.TeamCode);
 
         COMMIT TRANSACTION;
+
+        ----------------------------------------------------------------------------------------
+        -- PASO 6: aviso (nivel 10: se ve en la salida del job, pero no lo hace fallar)
+        ----------------------------------------------------------------------------------------
+        SELECT @Msg = LEFT(STRING_AGG(CONVERT(nvarchar(max), CONCAT(s.TeamCode, ' (',
+                               ISNULL('usuario ' + CONVERT(varchar(20), s.SupervisorUserId), 'sin asignar'), ')')), ', ')
+                           WITHIN GROUP (ORDER BY s.TeamCode), 1800)
+        FROM #GoalTeams s
+        WHERE s.IsActive = 'A'
+          AND s.IdSupervisor = 0;
+        IF @Msg IS NOT NULL
+            RAISERROR('Mesas activas sin supervisor (asignar en Goal, sales_team_groups.supervisor_id, un empleado con el cargo SUPERVISOR_VENTAS): %s', 10, 1, @Msg) WITH NOWAIT;
 
         EXEC sys.sp_set_session_context N'RunId', NULL;   -- limpia el RunId de la sesion
 

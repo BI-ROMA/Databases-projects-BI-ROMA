@@ -75,7 +75,7 @@ BEGIN
         (12, 'sp_Update_DimChannels',         0),
         (13, 'sp_Update_DimTeamGroups',       0),
         (14, 'sp_Update_DimSupervisors',      0),  -- datos de Goal; IdSalesHead es manual
-        (15, 'sp_Update_DimTeams',            0),  -- requiere DimTeamGroups + DimBranches + DimTerritories + DimSupervisors (GENERAL)
+        (15, 'sp_Update_DimTeams',            0),  -- requiere DimTeamGroups + DimBranches + DimTerritories + DimSupervisors
         (16, 'sp_Update_DimSellers',          0),
         (17, 'sp_Update_DimPortfolios',       0),  -- requiere DimTeams + DimChannels + DimSellers
         (18, 'sp_Update_DimHistoryPortfolios',0),  -- requiere DimPortfolios + DimTeams

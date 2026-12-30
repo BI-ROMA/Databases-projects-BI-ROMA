@@ -27,7 +27,8 @@ CREATE TABLE [goal].[products] (
     [buy_product_measure]      VARCHAR (MAX)   NULL,
     [sell_product_factor]      DECIMAL (38, 8) NULL,
     [warehousing_measure]      VARCHAR (MAX)   NULL,
-    [sell_product_measure]     VARCHAR (MAX)   NULL
+    [sell_product_measure]     VARCHAR (MAX)   NULL,
+    [supplier_catalog_code]    VARCHAR (MAX)   NULL
 );
 
 

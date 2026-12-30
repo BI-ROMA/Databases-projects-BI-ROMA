@@ -16,7 +16,8 @@ CREATE TABLE [goal].[branches] (
     [order_attention_sla_working_days]   BIGINT        NULL,
     [order_attention_sla_warning_hours]  BIGINT        NULL,
     [order_attention_sla_critical_hours] BIGINT        NULL,
-    [auto_confirm_orders]                VARCHAR (MAX) NULL
+    [auto_confirm_orders]                VARCHAR (MAX) NULL,
+    [sunat_establishment_code]           VARCHAR (MAX) NULL
 );
 
 
