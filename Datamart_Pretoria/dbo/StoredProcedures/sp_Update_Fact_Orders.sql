@@ -23,8 +23,8 @@
               (codigo 'MULTIPLE') y PromotionList guarda cada una con su porcentaje y su descuento.
             - Cajas, piezas, precio, impuesto, descuentos, falta de stock y costo vienen calculados de
               dw.Orders (las reglas estan en dw.sp_Update_Orders). La linea quitada por falta de stock
-              tiene cantidad y venta 0: solo lleva su precio y lo que falto (UnitMaxNoStock,
-              UnitMinNoStock y NoStock*).
+              tiene cantidad y venta 0: solo lleva su precio y su costo por pieza, y lo que falto
+              (UnitMaxNoStock, UnitMinNoStock y NoStock*).
             - No se copia la "correccion de margen negativo" de Roma.
   Uso     : EXEC dbo.sp_Update_Fact_Orders;                      -- mes actual
             EXEC dbo.sp_Update_Fact_Orders @Period = '202612';
@@ -100,17 +100,21 @@ BEGIN
             a.Item,
             ISNULL(un.IdUnit, 0)                                             AS IdUnit,
             CONVERT(int, a.Pieces)                                           AS Pieces,
+            a.TaxPercent,
             a.UnitMaxQuantity,
             a.UnitMinQuantity,
-            a.PriceBefDiscExIGV,
-            a.PriceBefDiscIncIGV,
+            a.PriceExIGV,
+            a.PriceIncIGV,
             a.TotalSaleExIGV,
-            a.TaxPercent,
-            a.TaxAmount,
             a.TotalSaleIncIGV,
-            a.Cost,
+            a.CostExIGV,
+            a.CostIncIGV,
             a.TotalCostExIGV,
             a.TotalCostIncIGV,
+            a.TaxPrice,
+            a.TaxTotalSale,
+            a.TaxCost,
+            a.TaxTotalCost,
             CASE WHEN a.IsBonus = 1 THEN 0 ELSE a.UnitMinQuantity * pr.Weight END AS Weight,
             a.UnitMaxNoStock,
             a.UnitMinNoStock,
@@ -174,10 +178,10 @@ BEGIN
             DateKey, Period, IdPortfolio, IdTeam, IdTeamGroup, IdTerritory, IdChannel, IdSupplier,
             IdClassification, IdProduct, IdPromotion, IdCustomer, IdBusinessType, IdUbigeo, IdSeller,
             IdSupervisor, IdSalesHead,
-            IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, UnitMaxQuantity, UnitMinQuantity,
-            PriceBefDiscExIGV, PriceBefDiscIncIGV,
-            TotalSaleExIGV, TaxPercent, TaxAmount, TotalSaleIncIGV,
-            Cost, TotalCostExIGV, TotalCostIncIGV, Weight,
+            IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, TaxPercent,
+            UnitMaxQuantity, UnitMinQuantity, PriceExIGV, PriceIncIGV, TotalSaleExIGV, TotalSaleIncIGV,
+            CostExIGV, CostIncIGV, TotalCostExIGV, TotalCostIncIGV,
+            TaxPrice, TaxTotalSale, TaxCost, TaxTotalCost, Weight,
             UnitMaxNoStock, UnitMinNoStock, NoStockExIGV, NoStockIncIGV,
             DiscountPercentP, DiscountPExIGV, DiscountPIncIGV,
             PromotionPercent, PromotionDiscountExIGV, PromotionDiscountIncIGV, PromotionList,
@@ -186,10 +190,10 @@ BEGIN
             DateKey, Period, IdPortfolio, IdTeam, IdTeamGroup, IdTerritory, IdChannel, IdSupplier,
             IdClassification, IdProduct, IdPromotion, IdCustomer, IdBusinessType, IdUbigeo, IdSeller,
             IdSupervisor, IdSalesHead,
-            IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, UnitMaxQuantity, UnitMinQuantity,
-            PriceBefDiscExIGV, PriceBefDiscIncIGV,
-            TotalSaleExIGV, TaxPercent, TaxAmount, TotalSaleIncIGV,
-            Cost, TotalCostExIGV, TotalCostIncIGV, Weight,
+            IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, TaxPercent,
+            UnitMaxQuantity, UnitMinQuantity, PriceExIGV, PriceIncIGV, TotalSaleExIGV, TotalSaleIncIGV,
+            CostExIGV, CostIncIGV, TotalCostExIGV, TotalCostIncIGV,
+            TaxPrice, TaxTotalSale, TaxCost, TaxTotalCost, Weight,
             UnitMaxNoStock, UnitMinNoStock, NoStockExIGV, NoStockIncIGV,
             DiscountPercentP, DiscountPExIGV, DiscountPIncIGV,
             PromotionPercent, PromotionDiscountExIGV, PromotionDiscountIncIGV, PromotionList,

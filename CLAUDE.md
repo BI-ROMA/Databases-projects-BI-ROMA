@@ -61,9 +61,12 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
 
 - Nombres de objetos (tablas, columnas, SP, indices) en ingles y simples. Comentarios y textos de las
   filas vacias (`'SIN ...'`) en espanol.
-- Montos: terminan en `ExIGV` (sin IGV) o `IncIGV` (con IGV): `TotalSaleExIGV`, `TotalSaleIncIGV`. El precio de lista es
-  `PriceBefDiscExIGV` / `PriceBefDiscIncIGV`. Decision del usuario (2026-12-31), que prefiere nombres cortos; vale para las
-  tablas, vistas y SP de Pretoria. Roma sigue con `TotalSaleWithoutIGV`, `TotalSaleWithIGV` y `PriceBeforeDiscount`.
+- Montos: terminan en `ExIGV` (sin IGV) o `IncIGV` (con IGV): `TotalSaleExIGV`, `TotalSaleIncIGV`. Su impuesto va aparte y se
+  llama `Tax` + el nombre del campo: `TotalSaleExIGV` + `TaxTotalSale` = `TotalSaleIncIGV`. El precio de lista es `PriceExIGV` /
+  `PriceIncIGV` y el costo por pieza, `CostExIGV` / `CostIncIGV`. Decision del usuario (2026-12-31), que prefiere nombres cortos;
+  vale para las tablas, vistas y SP de Pretoria. `dw.Sales` y `Fact_Sales` pasan a estos nombres en su revision; hasta entonces
+  tienen `PriceBefDiscExIGV`, `Cost` e `IGVPercent`. Roma sigue con `TotalSaleWithoutIGV`, `TotalSaleWithIGV` y
+  `PriceBeforeDiscount`.
 - Archivos .sql en ASCII (sin tildes ni enies) y con fin de linea CRLF.
 - Todo SP lleva un comentario de cabecera que dice que hace, de donde lee y las reglas que aplica.
 - Lo que no se compila (la carpeta `Jobs` y el login de `Security`): en el .sqlproj con `<Build Remove>` y
@@ -136,22 +139,27 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
     vendida (suelto = 1; una caja de 40 = 40); las de la caja del producto estan en `DimProducts.Pieces` (decision del
     usuario, 2026-12-31).
   - Precio (decision del usuario, 2026-12-31): uno solo, el de lista (`unit_price` de Goal, antes de descuentos), siempre por
-    pieza: `PriceBefDiscExIGV` (el mismo dato que en `Fact_Sales`) y `PriceBefDiscIncIGV`. Tener ademas el precio por caja
-    (cuatro columnas) confundia: en el cubo sale al dividir piezas x precio entre las cajas. El IGV sale de la propia linea
-    (`tax_percent`), nunca de un 18 % fijo: lo exonerado (`EXE_IGV`) tiene el mismo precio con y sin IGV. Las bonificaciones
-    traen precio 0.
+    pieza: `PriceExIGV` (el mismo dato que `PriceBefDiscExIGV` de `Fact_Sales`) y `PriceIncIGV`. Tener ademas el precio por
+    caja (cuatro columnas) confundia: en el cubo sale al dividir piezas x precio entre las cajas. Las bonificaciones traen
+    precio 0.
+  - Impuesto (decision del usuario, 2026-12-31): `TaxPercent` va despues de `Pieces`, y los cuatro montos juntos, despues del
+    costo: `TaxPrice` y `TaxCost` por pieza, `TaxTotalSale` y `TaxTotalCost` de la linea. Goal solo trae el de la venta
+    (`tax_amount`); los otros se calculan con el `tax_percent` de la propia linea, nunca con un 18 % fijo: lo exonerado
+    (`EXE_IGV`) tiene impuesto 0 y el mismo monto con y sin IGV.
   - Descuentos, al final de la tabla: `DiscountP` (el de la linea) y `PromotionDiscount` (el de sus promociones) ya estan
     restados de la venta; `DiscountF` (el de la cabecera) no, porque Goal no lo resta. Piezas x precio - `DiscountP` -
-    `PromotionDiscount` = venta sin IGV; mas `TaxAmount` = venta con IGV.
+    `PromotionDiscount` = venta sin IGV; mas `TaxTotalSale` = venta con IGV.
   - Falta de stock (`UnitMaxNoStock`, `UnitMinNoStock`, `NoStockExIGV`, `NoStockIncIGV`): lo pedido que no se atendio.
     La linea que Goal quito (`deleted_at` con `reprocess_removed_reason` = 'NO_STOCK') entra con cantidad y venta 0, y la
     que bajo de cantidad lleva lo que falto. La quitada sin ese motivo es una edicion del pedido y no entra. Los conteos
     por producto (cobertura) filtran `UnitMinQuantity` distinta de 0.
   - Costo: el de Goal; si no lo trae, el habitual del producto en el mes (la mediana por pieza) o, si no hay, el del mes
-    vecino. Las bonificaciones van con costo 0, como en Roma.
+    vecino. `CostExIGV` y `CostIncIGV` son por pieza; `TotalCostExIGV` y `TotalCostIncIGV`, de la linea. Las bonificaciones van
+    con costo total 0, como en Roma.
   - La cantidad sale de `quantity`, no de `invoiced_quantity`, que esta en 0 en lo no facturado y doble en lo que Goal
     facturo dos veces.
-  - `Fact_Sales` todavia no lleva el precio con IGV, el descuento de promocion, el impuesto ni el costo completado. Su
+  - `Fact_Sales` todavia no lleva el precio ni el costo por pieza con IGV, los cuatro impuestos, el descuento de promocion, el
+    costo completado ni este orden de columnas; todo va en su revision (decision del usuario, 2026-12-31). Su
     `PriceBefDiscExIGV`, `TotalSaleExIGV` y `DiscountFExIGV` los leen los extractores de ventas de Alicorp y Romex
     (`prt_<proveedor>.sp_Extractor_Sales`): cambiarles el nombre obliga a publicar tambien esos dos SP.
 - Dias de visita (`DimVisitDay`): el nombre se arma desde el codigo, en mayuscula y sin tildes (`MARTES Y JUEVES`,

@@ -8,15 +8,17 @@
            cube.DimCustomers: sin IdUbigeo (la tabla si lo guarda).
            UnitMaxQuantity = cajas o paquetes y UnitMinQuantity = piezas; UnitMaxNoStock y
            UnitMinNoStock, lo mismo de lo que no se atendio por falta de stock.
-           Los montos terminan en ExIGV (sin IGV) o IncIGV (con IGV).
-           PriceBefDiscExIGV y PriceBefDiscIncIGV = precio de lista por pieza, antes de descuentos, sin
-           y con el IGV de la linea (lo exonerado tiene el mismo en los dos).
+           Los montos terminan en ExIGV (sin IGV) o IncIGV (con IGV), y su impuesto va aparte, en Tax +
+           el nombre: TotalSaleExIGV + TaxTotalSale = TotalSaleIncIGV. En lo exonerado el impuesto es 0.
+           Price = precio de lista, antes de descuentos, y Cost = costo. Los dos son por pieza, igual que
+           TaxPrice y TaxCost; TotalSale y TotalCost, con su impuesto, son de toda la linea.
   Lee de : dbo.Fact_Orders
   Llave  : una fila por linea de pedido
   Reglas : la linea que Goal quito por falta de stock tiene cantidad y venta 0: para contar lo
            pedido de verdad (cobertura), filtrar UnitMinQuantity distinta de 0.
-           El precio no se suma. Promedio = suma de precio x UnitMinQuantity, sin bonificaciones (traen
-           precio 0), entre la suma de UnitMinQuantity (por pieza) o de UnitMaxQuantity (por caja).
+           Lo que es por pieza (Price, Cost, TaxPrice y TaxCost) no se suma. Precio promedio = suma de
+           precio x UnitMinQuantity, sin bonificaciones (traen precio 0), entre la suma de
+           UnitMinQuantity (por pieza) o de UnitMaxQuantity (por caja).
 ==================================================================================================*/
 CREATE VIEW [cube].[Fact_Orders]
 AS
@@ -38,14 +40,18 @@ SELECT
     f.IsPromotion,
     f.UnitMaxQuantity,
     f.UnitMinQuantity,
-    f.PriceBefDiscExIGV,
-    f.PriceBefDiscIncIGV,
+    f.PriceExIGV,
+    f.PriceIncIGV,
     f.TotalSaleExIGV,
-    f.TaxAmount,
     f.TotalSaleIncIGV,
-    f.Cost,
+    f.CostExIGV,
+    f.CostIncIGV,
     f.TotalCostExIGV,
     f.TotalCostIncIGV,
+    f.TaxPrice,
+    f.TaxTotalSale,
+    f.TaxCost,
+    f.TaxTotalCost,
     f.[Weight],
     f.UnitMaxNoStock,
     f.UnitMinNoStock,

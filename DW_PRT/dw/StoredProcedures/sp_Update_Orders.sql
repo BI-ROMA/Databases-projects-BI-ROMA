@@ -12,15 +12,15 @@
            UnitMinQuantity = piezas: cantidad x Pieces.
            UnitMaxQuantity = cajas o paquetes: la cantidad; si la linea se vendio en piezas, la
            cantidad / piezas por caja del producto (sell_product_factor).
-           Cost queda por pieza.
-  Precio : uno solo, el de lista (unit_price) antes de descuentos, siempre por pieza: el precio de la
-           unidad vendida / Pieces. PriceBefDiscExIGV es el mismo dato que en dw.Sales. La bonificacion
-           trae precio 0.
-  IGV    : el de la propia linea: tax_percent (18, o 0 en lo exonerado, tax_code = 'EXE_IGV').
-           Los montos terminan en ExIGV (sin IGV) o IncIGV (con IGV).
-           PriceBefDiscIncIGV = PriceBefDiscExIGV x (1 + tax_percent / 100).
-  Montos : TotalSaleExIGV = line_total, TaxAmount = tax_amount y TotalSaleIncIGV = line_gtotal
-           (asi vienen del pedido).
+           Price y Cost quedan por pieza: los de la unidad vendida / Pieces.
+  Precio : Price = el de lista (unit_price), antes de descuentos: el mismo dato que PriceBefDiscExIGV
+           en dw.Sales. La bonificacion trae precio 0.
+  IGV    : el de la propia linea: TaxPercent = tax_percent (18, o 0 en lo exonerado, tax_code =
+           'EXE_IGV'). Los montos terminan en ExIGV (sin IGV) o IncIGV (con IGV), y su impuesto va
+           aparte, en Tax + el nombre: PriceExIGV + TaxPrice = PriceIncIGV, y lo mismo con TotalSale,
+           Cost y TotalCost.
+  Montos : TotalSaleExIGV = line_total, TaxTotalSale = tax_amount y TotalSaleIncIGV = line_gtotal
+           (asi vienen del pedido). Los otros tres impuestos no vienen: se calculan con TaxPercent.
   Desctos: DiscountP = el de la linea y PromotionDiscount = el de sus promociones. Los dos ya estan
            restados: piezas x precio - DiscountP - PromotionDiscount = TotalSaleExIGV.
            DiscountF = el de la cabecera, prorrateado: Goal no lo resta del total.
@@ -132,10 +132,10 @@ BEGIN
 
         INSERT INTO dw.Orders (
             Period, DateKey, OrderCode, Item, ProductCode, CustomerCode, AddressCode, PortfolioCode, SellerCode,
-            WarehouseCode, PromotionCode, IsBonus, Unit, Pieces, UnitMaxQuantity, UnitMinQuantity,
-            PriceBefDiscExIGV, PriceBefDiscIncIGV,
-            TotalSaleExIGV, TaxPercent, TaxAmount, TotalSaleIncIGV,
-            Cost, TotalCostExIGV, TotalCostIncIGV,
+            WarehouseCode, PromotionCode, IsBonus, Unit, Pieces, TaxPercent, UnitMaxQuantity, UnitMinQuantity,
+            PriceExIGV, PriceIncIGV, TotalSaleExIGV, TotalSaleIncIGV,
+            CostExIGV, CostIncIGV, TotalCostExIGV, TotalCostIncIGV,
+            TaxPrice, TaxTotalSale, TaxCost, TaxTotalCost,
             UnitMaxNoStock, UnitMinNoStock, NoStockExIGV, NoStockIncIGV,
             DiscountPercentP, DiscountPExIGV, DiscountPIncIGV,
             PromotionPercent, PromotionDiscountExIGV, PromotionDiscountIncIGV, PromotionList,
@@ -155,17 +155,21 @@ BEGIN
             b.IsBonus,
             NULLIF(LEFT(TRIM(l.unit_of_measure), 20), ''),
             f.Pieces,
+            l.tax_percent,
             IIF(f.Pieces = 1, q.Sold / f.ProductPieces, q.Sold),
             q.Sold * f.Pieces,
             pr.Price / f.Pieces,
             pr.Price * f.Tax / f.Pieces,
             s.Sign * l.line_total,
-            l.tax_percent,
-            s.Sign * ISNULL(l.tax_amount, 0),
             s.Sign * l.line_gtotal,
             u.Cost / f.Pieces,
+            u.Cost * f.Tax / f.Pieces,
             IIF(b.IsBonus = 1, 0, q.Sold * ISNULL(u.Cost, 0)),
             IIF(b.IsBonus = 1, 0, q.Sold * ISNULL(u.Cost, 0) * f.Tax),
+            pr.Price * (f.Tax - 1) / f.Pieces,
+            s.Sign * ISNULL(l.tax_amount, 0),
+            u.Cost * (f.Tax - 1) / f.Pieces,
+            IIF(b.IsBonus = 1, 0, q.Sold * ISNULL(u.Cost, 0) * (f.Tax - 1)),
             IIF(f.Pieces = 1, q.NoStock / f.ProductPieces, q.NoStock),
             q.NoStock * f.Pieces,
             ISNULL(q.NoStock * l.line_total  / NULLIF(l.quantity, 0), 0),
