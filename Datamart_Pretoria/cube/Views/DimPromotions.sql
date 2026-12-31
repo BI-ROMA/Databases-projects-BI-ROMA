@@ -6,7 +6,8 @@
            IdSupplier, para no armar otra relacion con proveedores en el modelo)
   Llave  : IdPromotion
   Reglas : conserva la fila 0 ('SIN ...'), porque los hechos apuntan a ella. Sin fechas de carga.
-           Hasta que Airbyte traiga el uuid de goal.promotions, ventas y pedidos van a la fila 0.
+           'PROMOCIONES MULTIPLES' es la de las lineas de pedido con varias promociones a la vez.
+           Los pedidos llevan su promocion; las ventas van todavia a la fila 0.
 ==================================================================================================*/
 CREATE VIEW [cube].[DimPromotions]
 AS

@@ -1,5 +1,6 @@
 /*==================================================================================================
-  Check-Goal.sql: datos maestros de Goal por corregir, solo de Pretoria (company_id = 19). Solo lee.
+  Check-Goal.sql: datos maestros de Goal por corregir y pedidos por revisar, solo de Pretoria
+                  (company_id = 19). Solo lee.
   Uso   : abrirlo en SSMS contra RBI y ejecutarlo completo (unos 20 segundos).
   Leer  : el primer resultado cuenta los casos; el segundo trae la lista, codigo por codigo (sin los
           casos de mas de 1000 filas, que son de todos los productos).
@@ -10,7 +11,7 @@ SET NOCOUNT ON;
 SET ANSI_WARNINGS OFF;   -- sin avisos de NULL en los COUNT
 DECLARE @CompanyId bigint = 19;
 
-DROP TABLE IF EXISTS #Case, #Product, #Customer, #Address, #Seller;
+DROP TABLE IF EXISTS #Case, #Product, #Customer, #Address, #Seller, #Line;
 CREATE TABLE #Case (
     Efecto  tinyint      NOT NULL,
     Tabla   varchar(20)  COLLATE DATABASE_DEFAULT NOT NULL,
@@ -144,6 +145,42 @@ CROSS APPLY (VALUES
     (2, IIF(p.status = 'A' AND CONVERT(date, p.end_date) < CONVERT(date, GETDATE()), 'Activa y ya vencida', NULL))
 ) v (Efecto, Caso)
 WHERE p.company_id = @CompanyId AND v.Caso IS NOT NULL;
+
+-- Pedidos no anulados
+SELECT o.order_number AS OrderCode, o.order_status AS OrderStatus, o.order_date AS OrderDate, l.line_total AS Total,
+       ISNULL(NULLIF(l.conversion_factor, 0), 1) AS Pieces, l.cost_price / ISNULL(NULLIF(l.conversion_factor, 0), 1) AS CostPiece,
+       TRIM(CONVERT(varchar(20), p.code)) AS Code, TRIM(CONVERT(varchar(150), p.name)) AS Name, ISNULL(NULLIF(p.sell_product_factor, 0), 1) AS ProductPieces
+INTO #Line
+FROM goal.orders o
+INNER JOIN goal.order_lines l ON l.order_id = o.id AND l.company_id = @CompanyId AND l.status = 'A' AND l.deleted_at IS NULL
+INNER JOIN goal.products p ON p.id = l.product_id AND p.company_id = @CompanyId
+WHERE o.company_id = @CompanyId AND o.status = 'A' AND o.deleted_at IS NULL AND ISNULL(o.is_draft, 'N') <> 'Y'
+  AND o.order_type IN ('PV', 'SALE', 'RETURN') AND o.order_status <> 'CANCELLED';
+
+INSERT INTO #Case
+SELECT 1, 'Pedidos', 'Abierto hace mas de 3 dias (ni facturado ni anulado)', CONVERT(varchar(20), l.OrderCode),
+       CONCAT(l.OrderStatus, ' desde el ', CONVERT(char(10), l.OrderDate, 103), ', ', CONVERT(decimal(18, 2), SUM(l.Total)), ' sin IGV')
+FROM #Line l
+WHERE l.OrderStatus <> 'INVOICED' AND l.OrderDate < DATEADD(DAY, -3, CONVERT(date, GETDATE()))
+GROUP BY l.OrderCode, l.OrderStatus, l.OrderDate;
+
+INSERT INTO #Case
+SELECT 1, 'Productos', v.Caso, s.Code, v.Detalle
+FROM (SELECT l.Code, l.Name, l.ProductPieces, COUNT(*) AS Lines, SUM(l.Total) AS Total, MAX(ISNULL(l.CostPiece, 0)) AS MaxCost,
+             MAX(IIF(l.Pieces > 1 AND l.Pieces <> l.ProductPieces, l.Pieces, NULL)) AS OtherPieces
+      FROM #Line l WHERE l.Total > 0 GROUP BY l.Code, l.Name, l.ProductPieces) s
+CROSS APPLY (VALUES
+    (IIF(s.MaxCost = 0, 'Se vende y nunca trae costo', NULL), CONCAT(s.Name, ' (', s.Lines, ' lineas, ', CONVERT(decimal(18, 2), s.Total), ')')),
+    (IIF(s.OtherPieces IS NOT NULL, 'Se vende en cajas de otras piezas que las de su ficha', NULL),
+     CONCAT(s.Name, ' (se vende de ', CONVERT(int, s.OtherPieces), ' y la ficha dice ', CONVERT(int, s.ProductPieces), ')'))
+) v (Caso, Detalle)
+WHERE v.Caso IS NOT NULL;
+
+INSERT INTO #Case   -- habitual = la mediana del costo por pieza del producto
+SELECT 1, 'Pedidos', 'Costo de mas de 3 veces o menos de 1/3 del habitual', CONCAT(c.OrderCode, ' ', c.Code),
+       CONCAT(c.Name, ' (', CONVERT(decimal(18, 4), c.CostPiece), ' por pieza; lo habitual es ', CONVERT(decimal(18, 4), c.Median), ')')
+FROM (SELECT l.*, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY l.CostPiece) OVER (PARTITION BY l.Code) AS Median FROM #Line l WHERE l.CostPiece > 0) c
+WHERE c.CostPiece > 3 * c.Median OR c.CostPiece < c.Median / 3;
 
 -- 1. Los casos, con tres ejemplos
 SELECT x.Efecto, x.Tabla, x.Caso, COUNT(*) AS Casos, STRING_AGG(IIF(x.Fila <= 3, x.Codigo, NULL), ', ') WITHIN GROUP (ORDER BY x.Fila) AS Ejemplos

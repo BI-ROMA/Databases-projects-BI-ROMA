@@ -10,12 +10,14 @@
            Un valor que no esta en esta lista se guarda tal como viene.
            IdSupplier = el de DimSuppliers por el codigo del proveedor; sin cruce -> 0.
   Fila 0 : 'SIN PROMOCION'
+  Fija   : PromotionCode = 'MULTIPLE' 'PROMOCIONES MULTIPLES' = la linea de pedido con varias promociones a la
+           vez (Fact_Orders.PromotionList dice cuales). Se crea sola y nunca pasa a 'I'.
   Reglas : IsActive = 'A' si status = 'A' y 'I' si no; la que deja de venir en Goal queda con 'I'
            (nunca se borra).
   Fechas : Goal no trae created_at ni updated_at: CreateDate = alta de la fila; UpdateDate lo pone
            el trigger cuando la fila cambia.
-  Hechos : las lineas de venta y pedido guardan la promocion por su uuid, que Airbyte no trae en
-           goal.promotions. Hasta entonces ventas y pedidos van a 0 'SIN PROMOCION'.
+  Hechos : las lineas de Goal guardan la promocion por su uuid; DW_PRT.dw.sp_Update_Orders lo cambia por el
+           codigo. Las ventas van todavia a 0 'SIN PROMOCION'.
 ==================================================================================================*/
 CREATE PROCEDURE [dbo].[sp_Update_DimPromotions]
 AS
@@ -84,7 +86,7 @@ BEGIN
         BEGIN TRANSACTION;
 
         ----------------------------------------------------------------------------------------
-        -- PASO 2: fila 0 = sin dato
+        -- PASO 2: fila 0 = sin dato; fila 'MULTIPLE' = linea con varias promociones
         ----------------------------------------------------------------------------------------
         IF NOT EXISTS (SELECT 1 FROM dbo.DimPromotions WHERE IdPromotion = 0)
         BEGIN
@@ -93,6 +95,10 @@ BEGIN
             VALUES (0, '-', 'SIN PROMOCION', 0, 'A');
             SET IDENTITY_INSERT dbo.DimPromotions OFF;
         END
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.DimPromotions WHERE PromotionCode = 'MULTIPLE')
+            INSERT INTO dbo.DimPromotions (PromotionCode, PromotionName, PromotionType, IdSupplier, IsActive)
+            VALUES ('MULTIPLE', 'PROMOCIONES MULTIPLES', 'DESCUENTO', 0, 'A');
 
         ----------------------------------------------------------------------------------------
         -- PASO 3: insertar las promociones nuevas
@@ -142,6 +148,7 @@ BEGIN
             SET d.IsActive = 'I'
         FROM dbo.DimPromotions d
         WHERE d.IdPromotion <> 0
+          AND d.PromotionCode <> 'MULTIPLE'
           AND (d.IsActive IS NULL OR d.IsActive <> 'I')
           AND NOT EXISTS (SELECT 1 FROM #GoalPromotions s WHERE s.PromotionCode = d.PromotionCode);
 

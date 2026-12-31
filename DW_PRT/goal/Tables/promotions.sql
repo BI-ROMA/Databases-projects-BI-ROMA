@@ -17,6 +17,7 @@ CREATE TABLE [goal].[promotions] (
     [discount_percent]                 DECIMAL (38, 8) NULL,
     [promo_bonification_type]          VARCHAR (MAX)   NULL,
     [promo_bonification_discount_type] VARCHAR (MAX)   NULL,
-    [promotion_number]                 VARCHAR (MAX)   NULL
+    [promotion_number]                 VARCHAR (MAX)   NULL,
+    [uuid]                             VARCHAR (MAX)   NULL
 );
 GO

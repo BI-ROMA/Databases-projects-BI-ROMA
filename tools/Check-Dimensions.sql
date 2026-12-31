@@ -1,9 +1,10 @@
 /*==================================================================================================
   Check-Dimensions.sql: diagnostico de las dimensiones de Datamart_Pretoria. Solo lee.
   Uso  : abrirlo en SSMS contra RBI y ejecutarlo completo (unos 20 segundos).
-  Leer : los bloques 1, 7 y 8 informan; en los demas, cero filas = todo bien. Son normales, porque Goal
-         no trae el dato: en el 3, IdPromotion (hasta que llegue el uuid) e IdUbigeo; en el 5, ProductCodeX,
-         la direccion y las coordenadas del cliente y la anulacion de los pedidos que no estan anulados.
+  Leer : los bloques 1, 7 y 8 informan; en los demas, cero filas = todo bien. Son normales: en el 3,
+         IdPromotion (las lineas sin promocion; en Fact_Sales, todas por ahora) e IdUbigeo; en el 5,
+         ProductCodeX, la direccion y las coordenadas del cliente, la fila 'PROMOCIONES MULTIPLES' y la
+         anulacion de los pedidos que no estan anulados.
          El bloque 4 da dos resultados.
 ==================================================================================================*/
 USE Datamart_Pretoria;

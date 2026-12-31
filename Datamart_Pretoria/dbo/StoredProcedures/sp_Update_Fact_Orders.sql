@@ -19,8 +19,11 @@
               si no cruza, 0 'SIN UNIDAD'.
             - Todo cruce que no encuentra su fila va a 0: no se pierde ninguna linea.
             - Bonificacion: peso en 0, como Roma. IsPromotion = la linea trae promocion o es bonificacion.
-            - Promocion: IdPromotion = 0 hasta que Airbyte traiga el uuid de goal.promotions (las lineas
-              guardan la promocion por su uuid y DimPromotions va por promotion_number).
+            - Promocion: por su codigo (PromotionCode). La linea con varias va a 'PROMOCIONES MULTIPLES'
+              (codigo 'MULTIPLE') y PromotionList guarda cada una con su porcentaje y su descuento.
+            - Cajas, piezas, impuesto, descuentos, falta de stock y costo vienen calculados de dw.Orders (las
+              reglas estan en dw.sp_Update_Orders). La linea quitada por falta de stock tiene cantidad y
+              venta 0: solo lleva lo que falto (UnitMaxNoStock, UnitMinNoStock y NoStock*).
             - No se copia la "correccion de margen negativo" de Roma.
   Uso     : EXEC dbo.sp_Update_Fact_Orders;                      -- mes actual
             EXEC dbo.sp_Update_Fact_Orders @Period = '202612';
@@ -77,7 +80,7 @@ BEGIN
             ISNULL(pr.IdSupplier, 0)                                         AS IdSupplier,
             ISNULL(pr.IdClassification, 0)                                   AS IdClassification,
             ISNULL(pr.IdProduct, 0)                                          AS IdProduct,
-            0                                                                AS IdPromotion,   -- sin uuid en goal.promotions todavia
+            ISNULL(pm.IdPromotion, 0)                                        AS IdPromotion,
             ISNULL(c.IdCustomer, 0)                                          AS IdCustomer,
             ISNULL(c.IdBusinessType, 0)                                      AS IdBusinessType,
             ISNULL(c.IdUbigeo, 0)                                            AS IdUbigeo,
@@ -96,24 +99,34 @@ BEGIN
             a.Item,
             ISNULL(un.IdUnit, 0)                                             AS IdUnit,
             CONVERT(int, a.Pieces)                                           AS Pieces,
-            a.UnitQuantity,
-            a.Quantity,
-            a.IGVPercent,
-            a.DiscountPercentP,
-            a.DiscountPWithoutIGV,
-            a.DiscountPWithIGV,
-            a.DiscountPercentF,
-            a.DiscountFWithoutIGV,
-            a.DiscountFWithIGV,
+            a.UnitMaxQuantity,
+            a.UnitMinQuantity,
             a.PriceBeforeDiscount,
             a.TotalSaleWithoutIGV,
+            a.TaxPercent,
+            a.TaxAmount,
             a.TotalSaleWithIGV,
             a.Cost,
             a.TotalCostWithoutIGV,
             a.TotalCostWithIGV,
-            CASE WHEN a.IsBonus = 1 THEN 0 ELSE a.Quantity * pr.Weight END   AS Weight,
+            CASE WHEN a.IsBonus = 1 THEN 0 ELSE a.UnitMinQuantity * pr.Weight END AS Weight,
+            a.UnitMaxNoStock,
+            a.UnitMinNoStock,
+            a.NoStockWithoutIGV,
+            a.NoStockWithIGV,
+            a.DiscountPercentP,
+            a.DiscountPWithoutIGV,
+            a.DiscountPWithIGV,
+            a.PromotionPercent,
+            a.PromotionDiscountWithoutIGV,
+            a.PromotionDiscountWithIGV,
+            a.PromotionList,
+            a.DiscountPercentF,
+            a.DiscountFWithoutIGV,
+            a.DiscountFWithIGV,
             a.CreateDate,
-            a.UpdateDate
+            a.UpdateDate,
+            a.PromotionCode                                                  -- solo para el resumen del PASO 5
         INTO #Fact
         FROM DW_PRT.dw.Orders a
         LEFT JOIN dbo.DimOrders d
@@ -140,6 +153,8 @@ BEGIN
         ) c
         LEFT JOIN dbo.DimProducts pr
             ON pr.ProductCode = a.ProductCode COLLATE DATABASE_DEFAULT
+        LEFT JOIN dbo.DimPromotions pm
+            ON pm.PromotionCode = a.PromotionCode COLLATE DATABASE_DEFAULT
         LEFT JOIN dbo.DimWarehouses w
             ON w.WarehouseCode = a.WarehouseCode COLLATE DATABASE_DEFAULT
         LEFT JOIN dbo.DimUnits un
@@ -157,20 +172,24 @@ BEGIN
             DateKey, Period, IdPortfolio, IdTeam, IdTeamGroup, IdTerritory, IdChannel, IdSupplier,
             IdClassification, IdProduct, IdPromotion, IdCustomer, IdBusinessType, IdUbigeo, IdSeller,
             IdSupervisor, IdSalesHead,
-            IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, UnitQuantity,
-            Quantity, IGVPercent, DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
-            DiscountPercentF, DiscountFWithoutIGV, DiscountFWithIGV, PriceBeforeDiscount,
-            TotalSaleWithoutIGV, TotalSaleWithIGV, Cost, TotalCostWithoutIGV, TotalCostWithIGV,
-            Weight, CreateDate, UpdateDate)
+            IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, UnitMaxQuantity, UnitMinQuantity,
+            PriceBeforeDiscount, TotalSaleWithoutIGV, TaxPercent, TaxAmount, TotalSaleWithIGV,
+            Cost, TotalCostWithoutIGV, TotalCostWithIGV, Weight,
+            UnitMaxNoStock, UnitMinNoStock, NoStockWithoutIGV, NoStockWithIGV,
+            DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
+            PromotionPercent, PromotionDiscountWithoutIGV, PromotionDiscountWithIGV, PromotionList,
+            DiscountPercentF, DiscountFWithoutIGV, DiscountFWithIGV, CreateDate, UpdateDate)
         SELECT
             DateKey, Period, IdPortfolio, IdTeam, IdTeamGroup, IdTerritory, IdChannel, IdSupplier,
             IdClassification, IdProduct, IdPromotion, IdCustomer, IdBusinessType, IdUbigeo, IdSeller,
             IdSupervisor, IdSalesHead,
-            IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, UnitQuantity,
-            Quantity, IGVPercent, DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
-            DiscountPercentF, DiscountFWithoutIGV, DiscountFWithIGV, PriceBeforeDiscount,
-            TotalSaleWithoutIGV, TotalSaleWithIGV, Cost, TotalCostWithoutIGV, TotalCostWithIGV,
-            Weight, CreateDate, UpdateDate
+            IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, UnitMaxQuantity, UnitMinQuantity,
+            PriceBeforeDiscount, TotalSaleWithoutIGV, TaxPercent, TaxAmount, TotalSaleWithIGV,
+            Cost, TotalCostWithoutIGV, TotalCostWithIGV, Weight,
+            UnitMaxNoStock, UnitMinNoStock, NoStockWithoutIGV, NoStockWithIGV,
+            DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
+            PromotionPercent, PromotionDiscountWithoutIGV, PromotionDiscountWithIGV, PromotionList,
+            DiscountPercentF, DiscountFWithoutIGV, DiscountFWithIGV, CreateDate, UpdateDate
         FROM #Fact;
 
         COMMIT TRANSACTION;
@@ -179,7 +198,7 @@ BEGIN
         -- PASO 5: resumen para el log del job (lineas que no encontraron su dimension)
         ----------------------------------------------------------------------------------------
         DECLARE @Rows int, @NoProduct int, @NoCustomer int, @NoPortfolio int, @NoSeller int, @NoWarehouse int,
-                @NoTerritory int, @NoUbigeo int;
+                @NoTerritory int, @NoUbigeo int, @NoPromotion int;
 
         SELECT @Rows        = COUNT(*),
                @NoProduct   = SUM(CASE WHEN IdProduct   = 0 THEN 1 ELSE 0 END),
@@ -188,12 +207,13 @@ BEGIN
                @NoSeller    = SUM(CASE WHEN IdSeller    = 0 THEN 1 ELSE 0 END),
                @NoWarehouse = SUM(CASE WHEN IdWarehouse = 0 THEN 1 ELSE 0 END),
                @NoTerritory = SUM(CASE WHEN IdTerritory = 0 THEN 1 ELSE 0 END),
-               @NoUbigeo    = SUM(CASE WHEN IdUbigeo    = 0 THEN 1 ELSE 0 END)
+               @NoUbigeo    = SUM(CASE WHEN IdUbigeo    = 0 THEN 1 ELSE 0 END),
+               @NoPromotion = SUM(CASE WHEN IdPromotion = 0 AND PromotionCode IS NOT NULL THEN 1 ELSE 0 END)
         FROM #Fact;
 
-        RAISERROR('Fact_Orders %s: %d lineas. En 0 -> producto %d, cliente %d, cartera %d, vendedor %d, almacen %d, territorio %d, ubigeo %d.',
+        RAISERROR('Fact_Orders %s: %d lineas. En 0 -> producto %d, cliente %d, cartera %d, vendedor %d, almacen %d, territorio %d, ubigeo %d, promocion %d.',
                   10, 1, @Period, @Rows, @NoProduct, @NoCustomer, @NoPortfolio, @NoSeller, @NoWarehouse,
-                  @NoTerritory, @NoUbigeo) WITH NOWAIT;
+                  @NoTerritory, @NoUbigeo, @NoPromotion) WITH NOWAIT;
 
         DROP TABLE IF EXISTS #Fact;
 

@@ -86,6 +86,10 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
     Los SP ponen su `RunId` con `sp_set_session_context N'RunId'`; un cambio sin RunId es una correccion a mano.
 - Hechos: cada carga reemplaza el periodo entero (`@Period` = 'YYYYMM'); los jobs cargan el mes anterior y el actual.
   Si la tabla `dw` no tiene datos del periodo, el SP avisa con RAISERROR de nivel 10 y no borra nada.
+  `dw.sp_Update_Orders` valida Goal antes de cargar: si una de sus tablas esta vacia o tiene dos cargas de Airbyte a la
+  vez, o si el periodo trae menos de la mitad de las lineas que ya habia, se detiene sin tocar nada (error 50021), el job
+  falla y la corrida siguiente lo reintenta. Si Goal bajo tanto a proposito, correrlo una vez con `@ValidateGoal = 0`.
+  `dw.sp_Update_Sales` todavia no valida.
 - Cuotas (`Fact_Goals`): la cuota del mes por sede y proveedor (y clase, si hace falta: `dw.Goals.ClassCode`,
   p. ej. Nestle AL y Purina MA) se carga a mano en `DW_PRT.dw.Goals` desde el archivo del area comercial; los
   codigos del archivo se cruzan por nombre con los de Goal. `sp_Update_Fact_Goals @Period` la reparte por
@@ -111,14 +115,33 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   `promotion_number` de codigo. Tipo 'BONIFICACION' / 'DESCUENTO' (`promo_bonification_type` P / D), condicion
   'POR PRODUCTO' / 'POR MONTO' (`promo_type`), escalas 'UNA' / 'VARIAS' (`promo_factor`), vigencia, proveedor y el
   estado de Goal (`promo_status`); en `cube.DimPromotions` el proveedor va como texto. Goal no trae fechas de las
-  promociones: `CreateDate` es el alta de la fila y `UpdateDate` lo pone el trigger. Las lineas guardan la promocion
-  por su uuid, que Airbyte no trae en `goal.promotions`: hasta entonces ventas y pedidos van a 0 'SIN PROMOCION' e
-  `IsPromotion` sale de la linea (trae codigo de promocion o es bonificacion).
+  promociones: `CreateDate` es el alta de la fila y `UpdateDate` lo pone el trigger. Las lineas de Goal guardan la
+  promocion por su uuid (`goal.promotions.uuid`), tanto en descuentos como en bonificaciones: `dw.sp_Update_Orders` lo
+  cambia por el codigo. La linea con varias promociones de descuento va a la fila fija 'PROMOCIONES MULTIPLES' (codigo
+  'MULTIPLE', la crea el SP) y `Fact_Orders.PromotionList` guarda un JSON con el codigo, el porcentaje y el descuento sin
+  IGV de cada una (decision del usuario, 2026-12-30). `IsPromotion` sale de la linea: trae promocion o es bonificacion.
+  Las ventas van todavia a 0 'SIN PROMOCION', hasta la revision de `Fact_Sales`.
 - Pedidos (`DimOrders`): el codigo (`OrderCode`) es `order_number` de Goal (`200000537`; regla del usuario, 2026-12-30), no
   `order_code` (`111019-2612-200000537-8`), que no se guarda. `dw.Orders` y `dw.Sales` llevan el mismo codigo. El numero es
   unico en la empresa: si Goal repitiera uno, `sp_Update_DimOrders` se detiene sin tocar nada. Anulacion: codigo (`NO_STOCK`,
   `MASS_CANCEL`...), motivo (el texto de Goal) y fecha (`cancelled_at`); en el cubo, el anulado que no trae codigo o motivo
-  sale 'SIN CODIGO' / 'SIN MOTIVO' y el pedido no anulado queda en blanco.
+  sale 'SIN CODIGO' / 'SIN MOTIVO' y el pedido no anulado queda en blanco. `cube.DimOrders` muestra tambien la hora en que
+  se tomo (`OrderHour`, de `created_at`).
+- Lineas de pedido (`dw.Orders` y `Fact_Orders`; decisiones del usuario, 2026-12-30). Las reglas estan en `dw.sp_Update_Orders`:
+  - `UnitMaxQuantity` = cajas o paquetes y `UnitMinQuantity` = piezas. Lo vendido en cajas pasa a piezas con las piezas de la
+    linea; lo vendido en piezas, a cajas con las piezas por caja de la ficha del producto.
+  - Descuentos, al final de la tabla: `DiscountP` (el de la linea) y `PromotionDiscount` (el de sus promociones) ya estan
+    restados de la venta; `DiscountF` (el de la cabecera) no, porque Goal no lo resta. Piezas x precio - `DiscountP` -
+    `PromotionDiscount` = venta sin IGV; mas `TaxAmount` = venta con IGV.
+  - Falta de stock (`UnitMaxNoStock`, `UnitMinNoStock`, `NoStockWithoutIGV`, `NoStockWithIGV`): lo pedido que no se atendio.
+    La linea que Goal quito (`deleted_at` con `reprocess_removed_reason` = 'NO_STOCK') entra con cantidad y venta 0, y la
+    que bajo de cantidad lleva lo que falto. La quitada sin ese motivo es una edicion del pedido y no entra. Los conteos
+    por producto (cobertura) filtran `UnitMinQuantity` distinta de 0.
+  - Costo: el de Goal; si no lo trae, el habitual del producto en el mes (la mediana por pieza) o, si no hay, el del mes
+    vecino. Las bonificaciones van con costo 0, como en Roma.
+  - La cantidad sale de `quantity`, no de `invoiced_quantity`, que esta en 0 en lo no facturado y doble en lo que Goal
+    facturo dos veces.
+  - `Fact_Sales` todavia no lleva el descuento de promocion, el impuesto ni el costo completado.
 - Dias de visita (`DimVisitDay`): el nombre se arma desde el codigo, en mayuscula y sin tildes (`MARTES Y JUEVES`,
   `LUNES A SABADO`), y `VisitDayNameShort` con la inicial de cada dia (L M X J V S D; miercoles = X): `M-J`.
 - Supervisores (`DimSupervisors`): los carga `sp_Update_DimSupervisors` desde `goal.employees` con el cargo
@@ -170,9 +193,9 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   El equipo (`DimTeamGroups`) tampoco tiene vista: va dentro de `cube.DimTeams` (jerarquia equipo > mesa), y las
   vistas de hechos no llevan `IdTeamGroup` (las tablas si).
   La unidad (`DimUnits`) tampoco tiene vista: va dentro de `cube.DimProducts` (unidad de venta y minima). Las
-  vistas de hechos no llevan `IdUnit` ni `Pieces`. Ventas y pedidos muestran `UnitMaxQuantity` (piezas / piezas
-  del producto) y `UnitMinQuantity` (piezas); el stock, `UnitMax*` y `UnitMin*`. Las tablas guardan `IdUnit`,
-  `UnitQuantity` y `Quantity`.
+  vistas de hechos no llevan `IdUnit` ni `Pieces`. Ventas y pedidos muestran `UnitMaxQuantity` (cajas o paquetes) y
+  `UnitMinQuantity` (piezas); el stock, `UnitMax*` y `UnitMin*`. `Fact_Orders` las guarda asi; `Fact_Sales` guarda
+  `UnitQuantity` (cantidad vendida) y `Quantity` (piezas), y su vista divide las piezas entre las del producto.
   La fuerza de ventas (`cube.DimSalesForce`) sale de la foto mensual `DimHistoryPortfolios`: una fila por cartera
   y mes con jefe, supervisor, vendedor de la cartera en ese mes y cartera (codigos y nombres), y `DateKey` = primer
   dia del mes. Los hechos del cubo llevan `IdSalesForce` (mes + cartera) en lugar de `IdPortfolio`, `IdSeller`,
@@ -211,8 +234,9 @@ Los jobs de Roma (`DW_SR3 Tables ...`, `ROMA Fact ...`) y de Valeca no se tocan.
   su codigo). Solo lee; sirve mientras no exista el paquete SSIS de Pretoria.
 - `Check-Dimensions.sql`: diagnostico de las dimensiones en SSMS (llaves, huerfanos, fila 0, fechas, NULL en el cubo,
   calendario, Goal contra las dimensiones, indices, opciones de las bases y pasos con error). Solo lee.
-- `Check-Goal.sql`: datos maestros de Goal por corregir (clientes, productos, direcciones, carteras, promociones), con la
-  lista codigo por codigo. Solo lee; se repite despues de corregir en Goal.
+- `Check-Goal.sql`: datos maestros de Goal por corregir (clientes, productos, direcciones, carteras, promociones) y pedidos
+  por revisar (abiertos hace mas de 3 dias, productos que nunca traen costo, costos fuera de escala), con la lista codigo
+  por codigo. Solo lee; se repite despues de corregir en Goal.
 - `RbiTools.psm1`: `New-RbiConnection`, `Connect-Rbi` (con `-Server` y `-Credential` para otro servidor), `Invoke-Sql`, `Get-SqlValue`, `Get-SqlTable`, `Show-Query`, `Invoke-SqlFile`,
   `Undo-OpenTransaction`, `Get-PretoriaJobs`, `Get-RunningJobCount`, `Wait-JobWindow`, `Start-JobAndWait`.
   El ejemplo de uso esta al inicio del archivo.
