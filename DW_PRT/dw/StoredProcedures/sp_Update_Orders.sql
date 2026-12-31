@@ -14,14 +14,15 @@
            cantidad / piezas por caja del producto (sell_product_factor).
            Cost queda por pieza.
   Precio : uno solo, el de lista (unit_price) antes de descuentos, siempre por pieza: el precio de la
-           unidad vendida / Pieces. PriceBeforeDiscountWithoutIGV es el PriceBeforeDiscount de dw.Sales.
-           La bonificacion trae precio 0.
+           unidad vendida / Pieces. PriceBefDiscExIGV es el mismo dato que en dw.Sales. La bonificacion
+           trae precio 0.
   IGV    : el de la propia linea: tax_percent (18, o 0 en lo exonerado, tax_code = 'EXE_IGV').
-           PriceBeforeDiscountWithIGV = PriceBeforeDiscountWithoutIGV x (1 + tax_percent / 100).
-  Montos : TotalSaleWithoutIGV = line_total, TaxAmount = tax_amount y TotalSaleWithIGV = line_gtotal
+           Los montos terminan en ExIGV (sin IGV) o IncIGV (con IGV).
+           PriceBefDiscIncIGV = PriceBefDiscExIGV x (1 + tax_percent / 100).
+  Montos : TotalSaleExIGV = line_total, TaxAmount = tax_amount y TotalSaleIncIGV = line_gtotal
            (asi vienen del pedido).
   Desctos: DiscountP = el de la linea y PromotionDiscount = el de sus promociones. Los dos ya estan
-           restados: piezas x precio - DiscountP - PromotionDiscount = TotalSaleWithoutIGV.
+           restados: piezas x precio - DiscountP - PromotionDiscount = TotalSaleExIGV.
            DiscountF = el de la cabecera, prorrateado: Goal no lo resta del total.
   Promo. : la linea guarda su promocion por uuid. PromotionCode = el numero de esa promocion en
            goal.promotions. Si tiene varias (line_metadata.discounts), PromotionCode = 'MULTIPLE' y
@@ -132,13 +133,13 @@ BEGIN
         INSERT INTO dw.Orders (
             Period, DateKey, OrderCode, Item, ProductCode, CustomerCode, AddressCode, PortfolioCode, SellerCode,
             WarehouseCode, PromotionCode, IsBonus, Unit, Pieces, UnitMaxQuantity, UnitMinQuantity,
-            PriceBeforeDiscountWithoutIGV, PriceBeforeDiscountWithIGV,
-            TotalSaleWithoutIGV, TaxPercent, TaxAmount, TotalSaleWithIGV,
-            Cost, TotalCostWithoutIGV, TotalCostWithIGV,
-            UnitMaxNoStock, UnitMinNoStock, NoStockWithoutIGV, NoStockWithIGV,
-            DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
-            PromotionPercent, PromotionDiscountWithoutIGV, PromotionDiscountWithIGV, PromotionList,
-            DiscountPercentF, DiscountFWithoutIGV, DiscountFWithIGV, CreateDate, UpdateDate)
+            PriceBefDiscExIGV, PriceBefDiscIncIGV,
+            TotalSaleExIGV, TaxPercent, TaxAmount, TotalSaleIncIGV,
+            Cost, TotalCostExIGV, TotalCostIncIGV,
+            UnitMaxNoStock, UnitMinNoStock, NoStockExIGV, NoStockIncIGV,
+            DiscountPercentP, DiscountPExIGV, DiscountPIncIGV,
+            PromotionPercent, PromotionDiscountExIGV, PromotionDiscountIncIGV, PromotionList,
+            DiscountPercentF, DiscountFExIGV, DiscountFIncIGV, CreateDate, UpdateDate)
         SELECT
             @Period,
             CONVERT(char(8), o.order_date, 112),

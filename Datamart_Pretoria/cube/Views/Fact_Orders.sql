@@ -8,8 +8,9 @@
            cube.DimCustomers: sin IdUbigeo (la tabla si lo guarda).
            UnitMaxQuantity = cajas o paquetes y UnitMinQuantity = piezas; UnitMaxNoStock y
            UnitMinNoStock, lo mismo de lo que no se atendio por falta de stock.
-           PriceBeforeDiscountWithoutIGV y PriceBeforeDiscountWithIGV = precio de lista por pieza,
-           antes de descuentos, sin y con el IGV de la linea (lo exonerado tiene el mismo en los dos).
+           Los montos terminan en ExIGV (sin IGV) o IncIGV (con IGV).
+           PriceBefDiscExIGV y PriceBefDiscIncIGV = precio de lista por pieza, antes de descuentos, sin
+           y con el IGV de la linea (lo exonerado tiene el mismo en los dos).
   Lee de : dbo.Fact_Orders
   Llave  : una fila por linea de pedido
   Reglas : la linea que Goal quito por falta de stock tiene cantidad y venta 0: para contar lo
@@ -37,27 +38,27 @@ SELECT
     f.IsPromotion,
     f.UnitMaxQuantity,
     f.UnitMinQuantity,
-    f.PriceBeforeDiscountWithoutIGV,
-    f.PriceBeforeDiscountWithIGV,
-    f.TotalSaleWithoutIGV,
+    f.PriceBefDiscExIGV,
+    f.PriceBefDiscIncIGV,
+    f.TotalSaleExIGV,
     f.TaxAmount,
-    f.TotalSaleWithIGV,
+    f.TotalSaleIncIGV,
     f.Cost,
-    f.TotalCostWithoutIGV,
-    f.TotalCostWithIGV,
+    f.TotalCostExIGV,
+    f.TotalCostIncIGV,
     f.[Weight],
     f.UnitMaxNoStock,
     f.UnitMinNoStock,
-    f.NoStockWithoutIGV,
-    f.NoStockWithIGV,
+    f.NoStockExIGV,
+    f.NoStockIncIGV,
     f.DiscountPercentP,
-    f.DiscountPWithoutIGV,
-    f.DiscountPWithIGV,
+    f.DiscountPExIGV,
+    f.DiscountPIncIGV,
     f.PromotionPercent,
-    f.PromotionDiscountWithoutIGV,
-    f.PromotionDiscountWithIGV,
+    f.PromotionDiscountExIGV,
+    f.PromotionDiscountIncIGV,
     f.DiscountPercentF,
-    f.DiscountFWithoutIGV,
-    f.DiscountFWithIGV
+    f.DiscountFExIGV,
+    f.DiscountFIncIGV
 FROM dbo.Fact_Orders f;
 GO

@@ -50,7 +50,7 @@ BEGIN
     DROP TABLE IF EXISTS #s;
 
     SELECT
-        f.DateKey, f.Item, f.IsBonus, f.Quantity, f.TotalSaleWithoutIGV, f.DiscountFWithoutIGV, f.PriceBeforeDiscount,
+        f.DateKey, f.Item, f.IsBonus, f.Quantity, f.TotalSaleExIGV, f.DiscountFExIGV, f.PriceBefDiscExIGV,
         d.DocumentType, d.Series, d.Number, d.DocumentDate,
         c.CustomerCode, c.CustomerName,
         p.ProductCode, p.ProductName, p.Pieces, p.Promotion,
@@ -130,9 +130,9 @@ BEGIN
             'PZA',
             'Piezas',
             CONVERT(nvarchar(50), CONVERT(decimal(38, 6), s.Quantity)),
-            CONVERT(nvarchar(50), s.TotalSaleWithoutIGV),
-            CONVERT(nvarchar(50), CONVERT(decimal(19, 6), IIF(s.IsBonus = 1, s.Quantity * s.PriceBeforeDiscount, s.DiscountFWithoutIGV))),
-            CONVERT(nvarchar(50), s.PriceBeforeDiscount),
+            CONVERT(nvarchar(50), s.TotalSaleExIGV),
+            CONVERT(nvarchar(50), CONVERT(decimal(19, 6), IIF(s.IsBonus = 1, s.Quantity * s.PriceBefDiscExIGV, s.DiscountFExIGV))),
+            CONVERT(nvarchar(50), s.PriceBefDiscExIGV),
             CONVERT(nvarchar(50), s.Pieces),
             CONVERT(nvarchar(50), CONVERT(decimal(19, 6), s.Quantity / NULLIF(s.Pieces, 0))),
             CONVERT(nvarchar(50), CONVERT(decimal(38, 6), s.Quantity)),

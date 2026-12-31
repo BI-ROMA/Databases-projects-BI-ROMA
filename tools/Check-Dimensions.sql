@@ -100,7 +100,7 @@ WHERE v.schema_id = SCHEMA_ID('cube') AND v.name LIKE 'Dim%';
 EXEC (@sql);
 
 -- 6. Calendario: feriados con venta, dias habiles sin venta y dias que faltan en DimDates
-WITH v AS (SELECT DateKey, SUM(TotalSaleWithoutIGV) AS Venta FROM dbo.Fact_Sales GROUP BY DateKey)
+WITH v AS (SELECT DateKey, SUM(TotalSaleExIGV) AS Venta FROM dbo.Fact_Sales GROUP BY DateKey)
 SELECT d.[Date], d.DayName, IIF(v.DateKey IS NULL, 'habil sin venta', 'feriado con venta') AS Caso, v.Venta
 FROM dbo.DimDates d
 LEFT JOIN v ON v.DateKey = d.DateKey

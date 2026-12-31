@@ -100,7 +100,7 @@ BEGIN
             f.IdClassification,
             f.IdProduct,
             c.ClassCode                                 AS ClassCode,
-            CONVERT(float, SUM(f.TotalSaleWithoutIGV))  AS Sale
+            CONVERT(float, SUM(f.TotalSaleExIGV))       AS Sale
         INTO #Base
         FROM dbo.Fact_Sales f
         INNER JOIN dbo.DimTerritories t
@@ -111,7 +111,7 @@ BEGIN
           AND t.IdBranch <> 0
           AND f.IdPortfolio <> 0
         GROUP BY t.IdBranch, f.IdPortfolio, f.IdSupplier, f.IdClassification, f.IdProduct, c.ClassCode
-        HAVING SUM(f.TotalSaleWithoutIGV) > 0;
+        HAVING SUM(f.TotalSaleExIGV) > 0;
 
         ----------------------------------------------------------------------------------------
         -- PASO 5: reparto normal (filas del proveedor en la sede, y de la clase si la cuota la trae)

@@ -7,9 +7,9 @@
   Fecha  : la del pedido (order_date), como Roma; invoice_date solo si el comprobante no tiene pedido.
   Tipo   : document_type_sunat 01 = FT, 03 = BV, 07 = NC. La nota de credito (07) resta.
   Unidad : cantidad y precio por unidad vendida, como en el pedido. Quantity = piezas;
-           PriceBeforeDiscount (unit_price) y Cost quedan por pieza.
-  Montos : en la linea de factura line_subtotal es SIN IGV y line_total es CON IGV (al reves que en
-           la linea de pedido).
+           PriceBefDiscExIGV (unit_price) y Cost quedan por pieza.
+  Montos : terminan en ExIGV (sin IGV) o IncIGV (con IGV). En la linea de factura line_subtotal es SIN
+           IGV y line_total es CON IGV (al reves que en la linea de pedido).
   Costo  : la factura no trae costo: se toma el cost_price de la linea de pedido, llevado a pieza.
   Bonif. : line_type = 'BONIFICATION' en el pedido o descuento 100 -> IsBonus = 1 y costo total 0.
   Codigos: pedido = order_number, como dw.Orders;
@@ -80,10 +80,10 @@ BEGIN
         INSERT INTO dw.Sales (
             Period, DateKey, DocumentCode, OrderCode, Item, ProductCode, CustomerCode, AddressCode, PortfolioCode,
             SellerCode, WarehouseCode, PromotionCode, IsBonus, Unit, Pieces, UnitQuantity, Quantity,
-            IGVPercent, DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
-            DiscountPercentF, DiscountFWithoutIGV, DiscountFWithIGV,
-            PriceBeforeDiscount, TotalSaleWithoutIGV, TotalSaleWithIGV,
-            Cost, TotalCostWithoutIGV, TotalCostWithIGV, CreateDate, UpdateDate)
+            IGVPercent, DiscountPercentP, DiscountPExIGV, DiscountPIncIGV,
+            DiscountPercentF, DiscountFExIGV, DiscountFIncIGV,
+            PriceBefDiscExIGV, TotalSaleExIGV, TotalSaleIncIGV,
+            Cost, TotalCostExIGV, TotalCostIncIGV, CreateDate, UpdateDate)
         SELECT
             @Period,
             CONVERT(char(8), d.SaleDate, 112),

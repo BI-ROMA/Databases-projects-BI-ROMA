@@ -9,6 +9,8 @@
            La unidad sale de cube.DimProducts: sin IdUnit ni UnitQuantity (la tabla guarda la
            unidad de la linea). UnitMinQuantity = piezas (Quantity); UnitMaxQuantity = piezas /
            piezas del producto (cajas o paquetes equivalentes).
+           Los montos terminan en ExIGV (sin IGV) o IncIGV (con IGV).
+           PriceBefDiscExIGV = precio de lista por pieza, antes de descuentos.
   Lee de : dbo.Fact_Sales, dbo.DimProducts
   Llave  : una fila por linea de comprobante
 ==================================================================================================*/
@@ -33,17 +35,17 @@ SELECT
     CONVERT(numeric(19, 6), f.Quantity / NULLIF(p.Pieces, 0)) AS UnitMaxQuantity,
     f.Quantity AS UnitMinQuantity,
     f.DiscountPercentP,
-    f.DiscountPWithoutIGV,
-    f.DiscountPWithIGV,
+    f.DiscountPExIGV,
+    f.DiscountPIncIGV,
     f.DiscountPercentF,
-    f.DiscountFWithoutIGV,
-    f.DiscountFWithIGV,
-    f.PriceBeforeDiscount,
-    f.TotalSaleWithoutIGV,
-    f.TotalSaleWithIGV,
+    f.DiscountFExIGV,
+    f.DiscountFIncIGV,
+    f.PriceBefDiscExIGV,
+    f.TotalSaleExIGV,
+    f.TotalSaleIncIGV,
     f.Cost,
-    f.TotalCostWithoutIGV,
-    f.TotalCostWithIGV,
+    f.TotalCostExIGV,
+    f.TotalCostIncIGV,
     f.[Weight]
 FROM dbo.Fact_Sales f
 LEFT JOIN dbo.DimProducts p
