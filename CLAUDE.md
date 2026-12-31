@@ -129,12 +129,14 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   se tomo (`OrderHour`, de `created_at`).
 - Lineas de pedido (`dw.Orders` y `Fact_Orders`; decisiones del usuario, 2026-12-30). Las reglas estan en `dw.sp_Update_Orders`:
   - `UnitMaxQuantity` = cajas o paquetes y `UnitMinQuantity` = piezas. Lo vendido en cajas pasa a piezas con las piezas de la
-    linea; lo vendido en piezas, a cajas con las piezas por caja de la ficha del producto.
-  - Precio (decision del usuario, 2026-12-31): el de lista (`unit_price` de Goal, antes de descuentos), por caja o paquete
-    (`UnitMaxPriceWithoutIGV`, `UnitMaxPriceWithIGV`) y por pieza (`UnitMinPriceWithoutIGV`, `UnitMinPriceWithIGV`), con la
-    misma conversion de las cantidades. El IGV sale de la propia linea (`tax_percent`), nunca de un 18 % fijo: lo exonerado
-    (`EXE_IGV`) tiene el mismo precio con y sin IGV. En lo vendido suelto, el precio por caja es un equivalente (pieza x
-    piezas de la caja), no el de lista de la caja. Las bonificaciones traen precio 0.
+    linea; lo vendido en piezas, a cajas con las piezas por caja de la ficha del producto. `Pieces` son las piezas de la unidad
+    vendida (suelto = 1; una caja de 40 = 40); las de la caja del producto estan en `DimProducts.Pieces` (decision del
+    usuario, 2026-12-31).
+  - Precio (decision del usuario, 2026-12-31): uno solo, el de lista (`unit_price` de Goal, antes de descuentos), siempre por
+    pieza: `PriceBeforeDiscount`, sin IGV y con el mismo nombre que en `Fact_Sales`, y `PriceBeforeDiscountWithIGV`. Tener
+    ademas el precio por caja (cuatro columnas) confundia: en el cubo sale al dividir piezas x precio entre las cajas. El IGV
+    sale de la propia linea (`tax_percent`), nunca de un 18 % fijo: lo exonerado (`EXE_IGV`) tiene el mismo precio con y sin
+    IGV. Las bonificaciones traen precio 0.
   - Descuentos, al final de la tabla: `DiscountP` (el de la linea) y `PromotionDiscount` (el de sus promociones) ya estan
     restados de la venta; `DiscountF` (el de la cabecera) no, porque Goal no lo resta. Piezas x precio - `DiscountP` -
     `PromotionDiscount` = venta sin IGV; mas `TaxAmount` = venta con IGV.
@@ -146,7 +148,7 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
     vecino. Las bonificaciones van con costo 0, como en Roma.
   - La cantidad sale de `quantity`, no de `invoiced_quantity`, que esta en 0 en lo no facturado y doble en lo que Goal
     facturo dos veces.
-  - `Fact_Sales` todavia no lleva los cuatro precios, el descuento de promocion, el impuesto ni el costo completado. Su
+  - `Fact_Sales` todavia no lleva el precio con IGV, el descuento de promocion, el impuesto ni el costo completado. Su
     `PriceBeforeDiscount` (por pieza, sin IGV) lo leen los extractores de Alicorp y Romex.
 - Dias de visita (`DimVisitDay`): el nombre se arma desde el codigo, en mayuscula y sin tildes (`MARTES Y JUEVES`,
   `LUNES A SABADO`), y `VisitDayNameShort` con la inicial de cada dia (L M X J V S D; miercoles = X): `M-J`.

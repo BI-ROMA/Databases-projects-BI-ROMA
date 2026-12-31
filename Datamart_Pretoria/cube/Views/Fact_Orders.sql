@@ -8,15 +8,14 @@
            cube.DimCustomers: sin IdUbigeo (la tabla si lo guarda).
            UnitMaxQuantity = cajas o paquetes y UnitMinQuantity = piezas; UnitMaxNoStock y
            UnitMinNoStock, lo mismo de lo que no se atendio por falta de stock.
-           UnitMaxPrice* = precio por caja o paquete y UnitMinPrice* = por pieza: el de lista, antes de
-           descuentos, sin y con el IGV de la linea (lo exonerado tiene el mismo precio en los dos).
+           PriceBeforeDiscount y PriceBeforeDiscountWithIGV = precio de lista por pieza, antes de
+           descuentos, sin y con el IGV de la linea (lo exonerado tiene el mismo en los dos).
   Lee de : dbo.Fact_Orders
   Llave  : una fila por linea de pedido
   Reglas : la linea que Goal quito por falta de stock tiene cantidad y venta 0: para contar lo
            pedido de verdad (cobertura), filtrar UnitMinQuantity distinta de 0.
-           El precio no se suma: el promedio es la suma de precio x cantidad entre la suma de cantidad,
-           sin bonificaciones, que traen precio 0. En lo vendido suelto, el precio por caja es el de la
-           pieza x las piezas de la caja.
+           El precio no se suma. Promedio = suma de precio x UnitMinQuantity, sin bonificaciones (traen
+           precio 0), entre la suma de UnitMinQuantity (por pieza) o de UnitMaxQuantity (por caja).
 ==================================================================================================*/
 CREATE VIEW [cube].[Fact_Orders]
 AS
@@ -38,10 +37,8 @@ SELECT
     f.IsPromotion,
     f.UnitMaxQuantity,
     f.UnitMinQuantity,
-    f.UnitMaxPriceWithoutIGV,
-    f.UnitMaxPriceWithIGV,
-    f.UnitMinPriceWithoutIGV,
-    f.UnitMinPriceWithIGV,
+    f.PriceBeforeDiscount,
+    f.PriceBeforeDiscountWithIGV,
     f.TotalSaleWithoutIGV,
     f.TaxAmount,
     f.TotalSaleWithIGV,
