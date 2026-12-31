@@ -8,8 +8,8 @@
            cube.DimCustomers: sin IdUbigeo (la tabla si lo guarda).
            UnitMaxQuantity = cajas o paquetes y UnitMinQuantity = piezas; UnitMaxNoStock y
            UnitMinNoStock, lo mismo de lo que no se atendio por falta de stock.
-           PriceBeforeDiscount y PriceBeforeDiscountWithIGV = precio de lista por pieza, antes de
-           descuentos, sin y con el IGV de la linea (lo exonerado tiene el mismo en los dos).
+           PriceBeforeDiscountWithoutIGV y PriceBeforeDiscountWithIGV = precio de lista por pieza,
+           antes de descuentos, sin y con el IGV de la linea (lo exonerado tiene el mismo en los dos).
   Lee de : dbo.Fact_Orders
   Llave  : una fila por linea de pedido
   Reglas : la linea que Goal quito por falta de stock tiene cantidad y venta 0: para contar lo
@@ -37,7 +37,7 @@ SELECT
     f.IsPromotion,
     f.UnitMaxQuantity,
     f.UnitMinQuantity,
-    f.PriceBeforeDiscount,
+    f.PriceBeforeDiscountWithoutIGV,
     f.PriceBeforeDiscountWithIGV,
     f.TotalSaleWithoutIGV,
     f.TaxAmount,

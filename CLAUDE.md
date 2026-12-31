@@ -133,7 +133,7 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
     vendida (suelto = 1; una caja de 40 = 40); las de la caja del producto estan en `DimProducts.Pieces` (decision del
     usuario, 2026-12-31).
   - Precio (decision del usuario, 2026-12-31): uno solo, el de lista (`unit_price` de Goal, antes de descuentos), siempre por
-    pieza: `PriceBeforeDiscount`, sin IGV y con el mismo nombre que en `Fact_Sales`, y `PriceBeforeDiscountWithIGV`. Tener
+    pieza: `PriceBeforeDiscountWithoutIGV` (en `Fact_Sales` es `PriceBeforeDiscount`) y `PriceBeforeDiscountWithIGV`. Tener
     ademas el precio por caja (cuatro columnas) confundia: en el cubo sale al dividir piezas x precio entre las cajas. El IGV
     sale de la propia linea (`tax_percent`), nunca de un 18 % fijo: lo exonerado (`EXE_IGV`) tiene el mismo precio con y sin
     IGV. Las bonificaciones traen precio 0.

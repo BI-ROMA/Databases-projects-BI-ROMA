@@ -14,10 +14,10 @@
            cantidad / piezas por caja del producto (sell_product_factor).
            Cost queda por pieza.
   Precio : uno solo, el de lista (unit_price) antes de descuentos, siempre por pieza: el precio de la
-           unidad vendida / Pieces. PriceBeforeDiscount va sin IGV, como en dw.Sales. La bonificacion
-           trae precio 0.
+           unidad vendida / Pieces. PriceBeforeDiscountWithoutIGV es el PriceBeforeDiscount de dw.Sales.
+           La bonificacion trae precio 0.
   IGV    : el de la propia linea: tax_percent (18, o 0 en lo exonerado, tax_code = 'EXE_IGV').
-           PriceBeforeDiscountWithIGV = PriceBeforeDiscount x (1 + tax_percent / 100).
+           PriceBeforeDiscountWithIGV = PriceBeforeDiscountWithoutIGV x (1 + tax_percent / 100).
   Montos : TotalSaleWithoutIGV = line_total, TaxAmount = tax_amount y TotalSaleWithIGV = line_gtotal
            (asi vienen del pedido).
   Desctos: DiscountP = el de la linea y PromotionDiscount = el de sus promociones. Los dos ya estan
@@ -132,7 +132,7 @@ BEGIN
         INSERT INTO dw.Orders (
             Period, DateKey, OrderCode, Item, ProductCode, CustomerCode, AddressCode, PortfolioCode, SellerCode,
             WarehouseCode, PromotionCode, IsBonus, Unit, Pieces, UnitMaxQuantity, UnitMinQuantity,
-            PriceBeforeDiscount, PriceBeforeDiscountWithIGV,
+            PriceBeforeDiscountWithoutIGV, PriceBeforeDiscountWithIGV,
             TotalSaleWithoutIGV, TaxPercent, TaxAmount, TotalSaleWithIGV,
             Cost, TotalCostWithoutIGV, TotalCostWithIGV,
             UnitMaxNoStock, UnitMinNoStock, NoStockWithoutIGV, NoStockWithIGV,
