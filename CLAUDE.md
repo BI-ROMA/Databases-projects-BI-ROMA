@@ -124,9 +124,11 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
   promociones: `CreateDate` es el alta de la fila y `UpdateDate` lo pone el trigger. Las lineas de Goal guardan la
   promocion por su uuid (`goal.promotions.uuid`), tanto en descuentos como en bonificaciones: `dw.sp_Update_Orders` lo
   cambia por el codigo. La linea con varias promociones de descuento va a la fila fija 'PROMOCIONES MULTIPLES' (codigo
-  'MULTIPLE', la crea el SP) y `Fact_Orders.PromotionList` guarda un JSON con el codigo, el porcentaje y el descuento sin
-  IGV de cada una (decision del usuario, 2026-12-30). `IsPromotion` sale de la linea: trae promocion o es bonificacion.
-  Las ventas van todavia a 0 'SIN PROMOCION', hasta la revision de `Fact_Sales`.
+  'MULTIPLE', la crea el SP). `Fact_Orders.PromotionList` guarda, en toda linea con promocion o bonificacion, un JSON con el
+  codigo, el uuid, el porcentaje y el descuento sin IGV de cada una (decision del usuario, 2026-12-31). `IsPromotion` es el
+  padre (decision del usuario): vale 1 si la linea trae promocion o es bonificacion, asi que la bonificacion lleva las dos
+  marcas; solo promociones = `IsPromotion` 1 e `IsBonus` 0. Las ventas van todavia a 0 'SIN PROMOCION', hasta la revision
+  de `Fact_Sales`.
 - Pedidos (`DimOrders`): el codigo (`OrderCode`) es `order_number` de Goal (`200000537`; regla del usuario, 2026-12-30), no
   `order_code` (`111019-2612-200000537-8`), que no se guarda. `dw.Orders` y `dw.Sales` llevan el mismo codigo. El numero es
   unico en la empresa: si Goal repitiera uno, `sp_Update_DimOrders` se detiene sin tocar nada. Anulacion: codigo (`NO_STOCK`,
@@ -140,15 +142,20 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
     usuario, 2026-12-31).
   - Precio (decision del usuario, 2026-12-31): uno solo, el de lista (`unit_price` de Goal, antes de descuentos), siempre por
     pieza: `PriceExIGV` (el mismo dato que `PriceBefDiscExIGV` de `Fact_Sales`) y `PriceIncIGV`. Tener ademas el precio por
-    caja (cuatro columnas) confundia: en el cubo sale al dividir piezas x precio entre las cajas. Las bonificaciones traen
-    precio 0.
+    caja (cuatro columnas) confundia: en el cubo sale al dividir piezas x precio entre las cajas. Goal trae las
+    bonificaciones con precio 0: llevan el precio y el IGV del mismo producto en el pedido o, si no esta, los habituales del
+    mes (la mediana por pieza); el producto que no se vendio queda en 0.
   - Impuesto (decision del usuario, 2026-12-31): `TaxPercent` va despues de `Pieces`, y los cuatro montos juntos, despues del
     costo: `TaxPrice` y `TaxCost` por pieza, `TaxTotalSale` y `TaxTotalCost` de la linea. Goal solo trae el de la venta
     (`tax_amount`); los otros se calculan con el `tax_percent` de la propia linea, nunca con un 18 % fijo: lo exonerado
-    (`EXE_IGV`) tiene impuesto 0 y el mismo monto con y sin IGV.
-  - Descuentos, al final de la tabla: `DiscountP` (el de la linea) y `PromotionDiscount` (el de sus promociones) ya estan
-    restados de la venta; `DiscountF` (el de la cabecera) no, porque Goal no lo resta. Piezas x precio - `DiscountP` -
-    `PromotionDiscount` = venta sin IGV; mas `TaxTotalSale` = venta con IGV.
+    (`EXE_IGV`) tiene impuesto 0 y el mismo monto con y sin IGV. En la bonificacion el porcentaje es el del producto en sus
+    ventas, porque Goal marca con 0 % o `EXE_IGV` regalos de productos que pagan 18 %.
+  - Descuentos, al final de la tabla: `DiscountPercentP`, `DiscountPExIGV` y `DiscountPIncIGV` llevan todo lo que Goal resto en
+    la linea, por promocion o no; en la bonificacion, 100 % y el valor de lo regalado, como Roma. Se separan por la marca
+    (`IsPromotion`, `IsBonus`). Antes eran seis columnas, con las de promocion aparte: el usuario pidio juntarlas (2026-12-31).
+    En todas las lineas, piezas x precio - `DiscountPExIGV` = venta sin IGV; mas `TaxTotalSale` = venta con IGV.
+    `DiscountF` es el descuento financiero (el de la cabecera): en 0 hasta que el usuario lo revise. Cuando Goal lo aplica, ya
+    viene dentro del descuento de la linea (pedido 200033845).
   - Falta de stock (`UnitMaxNoStock`, `UnitMinNoStock`, `NoStockExIGV`, `NoStockIncIGV`): lo pedido que no se atendio.
     La linea que Goal quito (`deleted_at` con `reprocess_removed_reason` = 'NO_STOCK') entra con cantidad y venta 0, y la
     que bajo de cantidad lleva lo que falto. La quitada sin ese motivo es una edicion del pedido y no entra. Los conteos
@@ -158,8 +165,9 @@ cifrado en `$env:USERPROFILE\extractors-sql.cred` (`Get-Credential | Export-Clix
     con costo total 0, como en Roma.
   - La cantidad sale de `quantity`, no de `invoiced_quantity`, que esta en 0 en lo no facturado y doble en lo que Goal
     facturo dos veces.
-  - `Fact_Sales` todavia no lleva el precio ni el costo por pieza con IGV, los cuatro impuestos, el descuento de promocion, el
-    costo completado ni este orden de columnas; todo va en su revision (decision del usuario, 2026-12-31). Su
+  - `Fact_Sales` todavia no lleva el precio ni el costo por pieza con IGV, los cuatro impuestos, el descuento de promocion
+    dentro de `DiscountP`, el valor de las bonificaciones, `PromotionList`, el costo completado ni este orden de columnas; todo
+    va en su revision (decision del usuario, 2026-12-31). Su
     `PriceBefDiscExIGV`, `TotalSaleExIGV` y `DiscountFExIGV` los leen los extractores de ventas de Alicorp y Romex
     (`prt_<proveedor>.sp_Extractor_Sales`): cambiarles el nombre obliga a publicar tambien esos dos SP.
 - Dias de visita (`DimVisitDay`): el nombre se arma desde el codigo, en mayuscula y sin tildes (`MARTES Y JUEVES`,

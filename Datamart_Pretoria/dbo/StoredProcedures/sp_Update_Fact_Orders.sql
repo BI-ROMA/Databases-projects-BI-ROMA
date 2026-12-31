@@ -18,9 +18,11 @@
             - Unidad: IdUnit = unidad de la linea (unit_of_measure) cruzada por codigo con DimUnits;
               si no cruza, 0 'SIN UNIDAD'.
             - Todo cruce que no encuentra su fila va a 0: no se pierde ninguna linea.
-            - Bonificacion: peso en 0, como Roma. IsPromotion = la linea trae promocion o es bonificacion.
+            - Bonificacion: peso en 0, como Roma. IsPromotion es el padre: la linea trae promocion o es
+              bonificacion. Solo promociones: IsPromotion = 1 e IsBonus = 0.
             - Promocion: por su codigo (PromotionCode). La linea con varias va a 'PROMOCIONES MULTIPLES'
-              (codigo 'MULTIPLE') y PromotionList guarda cada una con su porcentaje y su descuento.
+              (codigo 'MULTIPLE'). PromotionList guarda todas las de la linea, con su uuid, su porcentaje
+              y su descuento.
             - Cajas, piezas, precio, impuesto, descuentos, falta de stock y costo vienen calculados de
               dw.Orders (las reglas estan en dw.sp_Update_Orders). La linea quitada por falta de stock
               tiene cantidad y venta 0: solo lleva su precio y su costo por pieza, y lo que falto
@@ -123,9 +125,6 @@ BEGIN
             a.DiscountPercentP,
             a.DiscountPExIGV,
             a.DiscountPIncIGV,
-            a.PromotionPercent,
-            a.PromotionDiscountExIGV,
-            a.PromotionDiscountIncIGV,
             a.PromotionList,
             a.DiscountPercentF,
             a.DiscountFExIGV,
@@ -183,8 +182,7 @@ BEGIN
             CostExIGV, CostIncIGV, TotalCostExIGV, TotalCostIncIGV,
             TaxPrice, TaxTotalSale, TaxCost, TaxTotalCost, Weight,
             UnitMaxNoStock, UnitMinNoStock, NoStockExIGV, NoStockIncIGV,
-            DiscountPercentP, DiscountPExIGV, DiscountPIncIGV,
-            PromotionPercent, PromotionDiscountExIGV, PromotionDiscountIncIGV, PromotionList,
+            DiscountPercentP, DiscountPExIGV, DiscountPIncIGV, PromotionList,
             DiscountPercentF, DiscountFExIGV, DiscountFIncIGV, CreateDate, UpdateDate)
         SELECT
             DateKey, Period, IdPortfolio, IdTeam, IdTeamGroup, IdTerritory, IdChannel, IdSupplier,
@@ -195,8 +193,7 @@ BEGIN
             CostExIGV, CostIncIGV, TotalCostExIGV, TotalCostIncIGV,
             TaxPrice, TaxTotalSale, TaxCost, TaxTotalCost, Weight,
             UnitMaxNoStock, UnitMinNoStock, NoStockExIGV, NoStockIncIGV,
-            DiscountPercentP, DiscountPExIGV, DiscountPIncIGV,
-            PromotionPercent, PromotionDiscountExIGV, PromotionDiscountIncIGV, PromotionList,
+            DiscountPercentP, DiscountPExIGV, DiscountPIncIGV, PromotionList,
             DiscountPercentF, DiscountFExIGV, DiscountFIncIGV, CreateDate, UpdateDate
         FROM #Fact;
 

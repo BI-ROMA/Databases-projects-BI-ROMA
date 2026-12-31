@@ -14,25 +14,31 @@
            cantidad / piezas por caja del producto (sell_product_factor).
            Price y Cost quedan por pieza: los de la unidad vendida / Pieces.
   Precio : Price = el de lista (unit_price), antes de descuentos: el mismo dato que PriceBefDiscExIGV
-           en dw.Sales. La bonificacion trae precio 0.
+           en dw.Sales.
   IGV    : el de la propia linea: TaxPercent = tax_percent (18, o 0 en lo exonerado, tax_code =
            'EXE_IGV'). Los montos terminan en ExIGV (sin IGV) o IncIGV (con IGV), y su impuesto va
            aparte, en Tax + el nombre: PriceExIGV + TaxPrice = PriceIncIGV, y lo mismo con TotalSale,
            Cost y TotalCost.
   Montos : TotalSaleExIGV = line_total, TaxTotalSale = tax_amount y TotalSaleIncIGV = line_gtotal
            (asi vienen del pedido). Los otros tres impuestos no vienen: se calculan con TaxPercent.
-  Desctos: DiscountP = el de la linea y PromotionDiscount = el de sus promociones. Los dos ya estan
-           restados: piezas x precio - DiscountP - PromotionDiscount = TotalSaleExIGV.
-           DiscountF = el de la cabecera, prorrateado: Goal no lo resta del total.
+  Desctos: DiscountP = todo lo que Goal resto en la linea: sus promociones (promotion_discount) mas el
+           descuento de la propia linea (discount_amount); el porcentaje, la suma de los dos. En todas
+           las lineas, piezas x precio - DiscountP = TotalSaleExIGV.
+           DiscountF = el descuento financiero (el de la cabecera): en 0 hasta definir como se aplica.
+           Cuando Goal lo aplica, ya viene dentro del descuento de la linea.
   Promo. : la linea guarda su promocion por uuid. PromotionCode = el numero de esa promocion en
-           goal.promotions. Si tiene varias (line_metadata.discounts), PromotionCode = 'MULTIPLE' y
-           PromotionList = cada una con su porcentaje y su descuento sin IGV.
+           goal.promotions o, si tiene varias (line_metadata.discounts), 'MULTIPLE'.
+           PromotionList = todas las de la linea, en JSON: numero, uuid, porcentaje y descuento sin IGV.
   Stock  : NoStock = lo pedido que no se atendio por falta de stock: la linea que Goal quito
            (deleted_at con reprocess_removed_reason = 'NO_STOCK'), que entra con cantidad y venta 0,
            y lo que bajo la cantidad de una linea (backordered_quantity). El monto es lo que se
            habria vendido. No cuentan la devolucion ni la linea que volvio a entrar en el pedido.
            La linea quitada sin ese motivo es una edicion del pedido y no entra.
-  Bonif. : line_type = 'BONIFICATION' o descuento 100 -> IsBonus = 1 y costo total 0, como Roma.
+  Bonif. : line_type = 'BONIFICATION' o descuento 100 -> IsBonus = 1 y costo total 0, como Roma. Goal la
+           trae con precio 0: toma el precio y el IGV del mismo producto en el pedido o, si no esta, los
+           habituales del mes (la mediana por pieza; sin ventas ese mes, los del mes vecino), con 100 %
+           de descuento. Asi DiscountP es el valor de lo regalado y la venta sigue en 0. El producto que
+           no se vendio queda con precio 0.
   Costo  : el de Goal. Si no lo trae y la linea tiene venta, el habitual del producto en el mes (la
            mediana por pieza) o, si ese mes no tiene, el del mes vecino.
   Codigos: pedido = order_number (200000537), el mismo codigo de Datamart_Pretoria.DimOrders;
@@ -88,10 +94,10 @@ BEGIN
         END
 
         ----------------------------------------------------------------------------------------
-        -- PASO 2: codigo de las promociones por uuid, y costo habitual por pieza de cada producto en
-        --         el mes, el anterior y el siguiente
+        -- PASO 2: codigo de las promociones por uuid; costo habitual por pieza de cada producto en el
+        --         mes, el anterior y el siguiente; y precio por pieza para las bonificaciones
         ----------------------------------------------------------------------------------------
-        DROP TABLE IF EXISTS #Promotions, #Cost;
+        DROP TABLE IF EXISTS #Promotions, #Cost, #Sold, #Prices;
 
         CREATE TABLE #Promotions (
             Uuid          varchar(50) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY,
@@ -122,6 +128,53 @@ BEGIN
           AND o.order_date >= DATEADD(MONTH, -1, @Ini)
           AND o.order_date <  DATEADD(MONTH, 1, @Fin);
 
+        SELECT   -- lo vendido con precio, sin bonificaciones
+            o.id AS OrderId,
+            l.id AS LineId,
+            l.product_id AS ProductId,
+            m.MonthDate,
+            l.quantity * f.Pieces AS Quantity,
+            pr.Price / f.Pieces AS PricePiece,
+            l.tax_percent AS TaxPercent
+        INTO #Sold
+        FROM goal.orders o
+        INNER JOIN goal.order_lines l
+            ON l.order_id = o.id AND l.company_id = @CompanyId AND l.status = 'A' AND l.deleted_at IS NULL
+           AND ISNULL(l.line_type, '') <> 'BONIFICATION' AND ISNULL(l.discount_percent, 0) <> 100
+           AND l.product_id IS NOT NULL
+        CROSS APPLY (VALUES (DATEFROMPARTS(YEAR(o.order_date), MONTH(o.order_date), 1))) m (MonthDate)
+        CROSS APPLY (VALUES (ISNULL(NULLIF(l.conversion_factor, 0), 1))) f (Pieces)
+        CROSS APPLY (VALUES (COALESCE(l.price_before_discount, l.unit_price, 0))) pr (Price)
+        WHERE o.company_id = @CompanyId
+          AND o.status = 'A'
+          AND o.deleted_at IS NULL
+          AND o.order_date >= DATEADD(MONTH, -1, @Ini)
+          AND o.order_date <  DATEADD(MONTH, 1, @Fin)
+          AND pr.Price > 0;
+
+        CREATE TABLE #Prices (
+            ProductId  bigint         NOT NULL,
+            OrderId    bigint         NOT NULL,   -- 0 = el habitual del mes
+            MonthDate  date           NOT NULL,
+            PricePiece decimal(19, 6) NOT NULL,
+            TaxPercent decimal(19, 6) NULL,
+            PRIMARY KEY (ProductId, OrderId, MonthDate)
+        );
+
+        INSERT INTO #Prices (ProductId, OrderId, MonthDate, PricePiece, TaxPercent)
+        SELECT s.ProductId, s.OrderId, s.MonthDate, s.PricePiece, s.TaxPercent
+        FROM (   -- en cada pedido del periodo; si repite el producto, la linea con mas piezas
+            SELECT *, ROW_NUMBER() OVER (PARTITION BY ProductId, OrderId ORDER BY Quantity DESC, LineId) AS n
+            FROM #Sold
+            WHERE MonthDate = @Ini
+        ) s
+        WHERE s.n = 1
+        UNION ALL
+        SELECT DISTINCT ProductId, 0, MonthDate,
+            PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY PricePiece) OVER (PARTITION BY ProductId, MonthDate),
+            PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY TaxPercent) OVER (PARTITION BY ProductId, MonthDate)
+        FROM #Sold;
+
         ----------------------------------------------------------------------------------------
         -- PASO 3: reemplazar el periodo completo
         ----------------------------------------------------------------------------------------
@@ -137,8 +190,7 @@ BEGIN
             CostExIGV, CostIncIGV, TotalCostExIGV, TotalCostIncIGV,
             TaxPrice, TaxTotalSale, TaxCost, TaxTotalCost,
             UnitMaxNoStock, UnitMinNoStock, NoStockExIGV, NoStockIncIGV,
-            DiscountPercentP, DiscountPExIGV, DiscountPIncIGV,
-            PromotionPercent, PromotionDiscountExIGV, PromotionDiscountIncIGV, PromotionList,
+            DiscountPercentP, DiscountPExIGV, DiscountPIncIGV, PromotionList,
             DiscountPercentF, DiscountFExIGV, DiscountFIncIGV, CreateDate, UpdateDate)
         SELECT
             @Period,
@@ -155,40 +207,41 @@ BEGIN
             b.IsBonus,
             NULLIF(LEFT(TRIM(l.unit_of_measure), 20), ''),
             f.Pieces,
-            l.tax_percent,
+            pr.TaxPercent,
             IIF(f.Pieces = 1, q.Sold / f.ProductPieces, q.Sold),
             q.Sold * f.Pieces,
             pr.Price / f.Pieces,
-            pr.Price * f.Tax / f.Pieces,
+            pr.Price * pr.Tax / f.Pieces,
             s.Sign * l.line_total,
             s.Sign * l.line_gtotal,
             u.Cost / f.Pieces,
-            u.Cost * f.Tax / f.Pieces,
+            u.Cost * pr.Tax / f.Pieces,
             IIF(b.IsBonus = 1, 0, q.Sold * ISNULL(u.Cost, 0)),
-            IIF(b.IsBonus = 1, 0, q.Sold * ISNULL(u.Cost, 0) * f.Tax),
-            pr.Price * (f.Tax - 1) / f.Pieces,
+            IIF(b.IsBonus = 1, 0, q.Sold * ISNULL(u.Cost, 0) * pr.Tax),
+            pr.Price * (pr.Tax - 1) / f.Pieces,
             s.Sign * ISNULL(l.tax_amount, 0),
-            u.Cost * (f.Tax - 1) / f.Pieces,
-            IIF(b.IsBonus = 1, 0, q.Sold * ISNULL(u.Cost, 0) * (f.Tax - 1)),
+            u.Cost * (pr.Tax - 1) / f.Pieces,
+            IIF(b.IsBonus = 1, 0, q.Sold * ISNULL(u.Cost, 0) * (pr.Tax - 1)),
             IIF(f.Pieces = 1, q.NoStock / f.ProductPieces, q.NoStock),
             q.NoStock * f.Pieces,
             ISNULL(q.NoStock * l.line_total  / NULLIF(l.quantity, 0), 0),
             ISNULL(q.NoStock * l.line_gtotal / NULLIF(l.quantity, 0), 0),
-            l.discount_percent,
-            s.Sign * ISNULL(l.discount_amount, 0),
-            s.Sign * ISNULL(l.discount_amount, 0) * f.Tax,
-            l.promotion_percent,
-            s.Sign * ISNULL(l.promotion_discount, 0),
-            s.Sign * ISNULL(l.promotion_discount, 0) * f.Tax,
-            CASE WHEN j.Promotions > 1 AND r.IsRemoved = 0 THEN (
-                SELECT d.PromotionCode, CONVERT(decimal(9, 2), d.Pct) AS [Percent], CONVERT(decimal(19, 2), s.Sign * d.Amount) AS Discount
-                FROM OPENJSON(m.Metadata, '$.discounts')
-                     WITH (PromotionCode varchar(50) '$.promotion_id', Pct decimal(19, 6) '$.discount_percentage', Amount decimal(19, 6) '$.value') d
-                ORDER BY d.Amount DESC, d.PromotionCode
-                FOR JSON PATH) END,
-            o.discount_percent,
-            s.Sign * l.line_total  * ISNULL(o.discount_percent, 0) / 100,
-            s.Sign * l.line_gtotal * ISNULL(o.discount_percent, 0) / 100,
+            dc.Pct,
+            dc.Amount,
+            dc.Amount * pr.Tax,
+            CASE WHEN j.Promotions > 0 THEN (
+                     SELECT d.PromotionCode, d.Uuid, CONVERT(decimal(9, 2), d.Pct) AS [Percent], CONVERT(decimal(19, 2), s.Sign * d.Amount) AS Discount
+                     FROM OPENJSON(m.Metadata, '$.discounts')
+                          WITH (PromotionCode varchar(50) '$.promotion_id', Uuid varchar(50) '$.promotion_uuid',
+                                Pct decimal(19, 6) '$.discount_percentage', Amount decimal(19, 6) '$.value') d
+                     ORDER BY d.Amount DESC, d.PromotionCode
+                     FOR JSON PATH)
+                 WHEN NULLIF(TRIM(l.promotion_code), '') IS NOT NULL THEN (   -- la bonificacion no trae detalle: su uuid
+                     SELECT pm.PromotionCode, TRIM(l.promotion_code) AS Uuid, CONVERT(decimal(9, 2), dc.Pct) AS [Percent], CONVERT(decimal(19, 2), dc.Amount) AS Discount
+                     FOR JSON PATH) END,
+            0,   -- descuento financiero: en 0 hasta definir como se aplica
+            0,
+            0,
             l.created_at,
             l.updated_at
         FROM goal.orders o
@@ -210,16 +263,27 @@ BEGIN
                                   WHEN o.order_type = 'RETURN' THEN -1
                                   ELSE 1 END)) s (Sign)
         CROSS APPLY (VALUES (ISNULL(NULLIF(l.conversion_factor, 0), 1),
-                             ISNULL(NULLIF(p.sell_product_factor, 0), 1),
-                             1 + ISNULL(l.tax_percent, 0) / 100)) f (Pieces, ProductPieces, Tax)
-        CROSS APPLY (VALUES (COALESCE(l.price_before_discount, l.unit_price, 0))) pr (Price)
+                             ISNULL(NULLIF(p.sell_product_factor, 0), 1))) f (Pieces, ProductPieces)
         CROSS APPLY (VALUES (CASE WHEN l.line_type = 'BONIFICATION' OR l.discount_percent = 100
                                   THEN 1 ELSE 0 END)) b (IsBonus)
+        OUTER APPLY (   -- solo la bonificacion sin precio: el del producto en el pedido; si no esta, el habitual
+            SELECT TOP (1) px.PricePiece, px.TaxPercent
+            FROM #Prices px
+            WHERE px.ProductId = l.product_id AND px.OrderId IN (l.order_id, 0)
+              AND b.IsBonus = 1 AND COALESCE(l.price_before_discount, l.unit_price, 0) = 0
+            ORDER BY px.OrderId DESC, ABS(DATEDIFF(MONTH, px.MonthDate, @Ini)), px.MonthDate DESC
+        ) g
+        CROSS APPLY (VALUES (COALESCE(CONVERT(decimal(19, 8), g.PricePiece * f.Pieces), l.price_before_discount, l.unit_price, 0),
+                             COALESCE(g.TaxPercent, l.tax_percent),
+                             1 + COALESCE(g.TaxPercent, l.tax_percent, 0) / 100)) pr (Price, TaxPercent, Tax)
         CROSS APPLY (VALUES (s.Sign * l.quantity,
                              CASE WHEN o.order_type = 'RETURN' THEN 0
                                   WHEN r.IsRemoved = 1 THEN l.quantity
                                   WHEN l.backordered_quantity = l.original_quantity - l.quantity THEN l.backordered_quantity
                                   ELSE 0 END)) q (Sold, NoStock)
+        CROSS APPLY (VALUES (IIF(b.IsBonus = 1, 100, ISNULL(l.discount_percent, 0) + ISNULL(l.promotion_percent, 0)),
+                             IIF(b.IsBonus = 1, q.Sold * pr.Price,
+                                 s.Sign * (ISNULL(l.discount_amount, 0) + ISNULL(l.promotion_discount, 0))))) dc (Pct, Amount)
         OUTER APPLY (   -- solo la linea con venta y sin costo: el del mes o el del mes mas cercano
             SELECT TOP (1) kx.CostPiece
             FROM #Cost kx

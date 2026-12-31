@@ -12,13 +12,17 @@
            el nombre: TotalSaleExIGV + TaxTotalSale = TotalSaleIncIGV. En lo exonerado el impuesto es 0.
            Price = precio de lista, antes de descuentos, y Cost = costo. Los dos son por pieza, igual que
            TaxPrice y TaxCost; TotalSale y TotalCost, con su impuesto, son de toda la linea.
+           DiscountP = todo el descuento de la linea; en la bonificacion, el valor de lo regalado (100 %).
+           IsPromotion es el padre: la bonificacion lleva las dos marcas. Bonificacion = IsBonus 1;
+           promocion = IsPromotion 1 e IsBonus 0.
+           DiscountF = descuento financiero: en 0 hasta definir como se aplica.
   Lee de : dbo.Fact_Orders
   Llave  : una fila por linea de pedido
   Reglas : la linea que Goal quito por falta de stock tiene cantidad y venta 0: para contar lo
            pedido de verdad (cobertura), filtrar UnitMinQuantity distinta de 0.
            Lo que es por pieza (Price, Cost, TaxPrice y TaxCost) no se suma. Precio promedio = suma de
-           precio x UnitMinQuantity, sin bonificaciones (traen precio 0), entre la suma de
-           UnitMinQuantity (por pieza) o de UnitMaxQuantity (por caja).
+           precio x UnitMinQuantity entre la suma de UnitMinQuantity (por pieza) o de UnitMaxQuantity
+           (por caja), las dos sin bonificaciones (IsBonus = 1: su precio es calculado).
 ==================================================================================================*/
 CREATE VIEW [cube].[Fact_Orders]
 AS
@@ -60,9 +64,6 @@ SELECT
     f.DiscountPercentP,
     f.DiscountPExIGV,
     f.DiscountPIncIGV,
-    f.PromotionPercent,
-    f.PromotionDiscountExIGV,
-    f.PromotionDiscountIncIGV,
     f.DiscountPercentF,
     f.DiscountFExIGV,
     f.DiscountFIncIGV
