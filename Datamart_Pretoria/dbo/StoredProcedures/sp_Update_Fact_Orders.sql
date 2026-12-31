@@ -21,9 +21,10 @@
             - Bonificacion: peso en 0, como Roma. IsPromotion = la linea trae promocion o es bonificacion.
             - Promocion: por su codigo (PromotionCode). La linea con varias va a 'PROMOCIONES MULTIPLES'
               (codigo 'MULTIPLE') y PromotionList guarda cada una con su porcentaje y su descuento.
-            - Cajas, piezas, impuesto, descuentos, falta de stock y costo vienen calculados de dw.Orders (las
-              reglas estan en dw.sp_Update_Orders). La linea quitada por falta de stock tiene cantidad y
-              venta 0: solo lleva lo que falto (UnitMaxNoStock, UnitMinNoStock y NoStock*).
+            - Cajas, piezas, precios, impuesto, descuentos, falta de stock y costo vienen calculados de
+              dw.Orders (las reglas estan en dw.sp_Update_Orders). La linea quitada por falta de stock
+              tiene cantidad y venta 0: solo lleva su precio y lo que falto (UnitMaxNoStock,
+              UnitMinNoStock y NoStock*).
             - No se copia la "correccion de margen negativo" de Roma.
   Uso     : EXEC dbo.sp_Update_Fact_Orders;                      -- mes actual
             EXEC dbo.sp_Update_Fact_Orders @Period = '202612';
@@ -101,7 +102,10 @@ BEGIN
             CONVERT(int, a.Pieces)                                           AS Pieces,
             a.UnitMaxQuantity,
             a.UnitMinQuantity,
-            a.PriceBeforeDiscount,
+            a.UnitMaxPriceWithoutIGV,
+            a.UnitMaxPriceWithIGV,
+            a.UnitMinPriceWithoutIGV,
+            a.UnitMinPriceWithIGV,
             a.TotalSaleWithoutIGV,
             a.TaxPercent,
             a.TaxAmount,
@@ -173,7 +177,8 @@ BEGIN
             IdClassification, IdProduct, IdPromotion, IdCustomer, IdBusinessType, IdUbigeo, IdSeller,
             IdSupervisor, IdSalesHead,
             IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, UnitMaxQuantity, UnitMinQuantity,
-            PriceBeforeDiscount, TotalSaleWithoutIGV, TaxPercent, TaxAmount, TotalSaleWithIGV,
+            UnitMaxPriceWithoutIGV, UnitMaxPriceWithIGV, UnitMinPriceWithoutIGV, UnitMinPriceWithIGV,
+            TotalSaleWithoutIGV, TaxPercent, TaxAmount, TotalSaleWithIGV,
             Cost, TotalCostWithoutIGV, TotalCostWithIGV, Weight,
             UnitMaxNoStock, UnitMinNoStock, NoStockWithoutIGV, NoStockWithIGV,
             DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
@@ -184,7 +189,8 @@ BEGIN
             IdClassification, IdProduct, IdPromotion, IdCustomer, IdBusinessType, IdUbigeo, IdSeller,
             IdSupervisor, IdSalesHead,
             IdSaleType, IdOrder, IdWarehouse, IsBonus, IsPromotion, Item, IdUnit, Pieces, UnitMaxQuantity, UnitMinQuantity,
-            PriceBeforeDiscount, TotalSaleWithoutIGV, TaxPercent, TaxAmount, TotalSaleWithIGV,
+            UnitMaxPriceWithoutIGV, UnitMaxPriceWithIGV, UnitMinPriceWithoutIGV, UnitMinPriceWithIGV,
+            TotalSaleWithoutIGV, TaxPercent, TaxAmount, TotalSaleWithIGV,
             Cost, TotalCostWithoutIGV, TotalCostWithIGV, Weight,
             UnitMaxNoStock, UnitMinNoStock, NoStockWithoutIGV, NoStockWithIGV,
             DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,

@@ -12,7 +12,13 @@
            UnitMinQuantity = piezas: cantidad x Pieces.
            UnitMaxQuantity = cajas o paquetes: la cantidad; si la linea se vendio en piezas, la
            cantidad / piezas por caja del producto (sell_product_factor).
-           PriceBeforeDiscount y Cost quedan por pieza.
+           Cost queda por pieza.
+  Precio : el de lista (unit_price), antes de descuentos. UnitMinPrice = por pieza: el precio /
+           Pieces. UnitMaxPrice = por caja o paquete: el precio; si la linea se vendio en piezas, el
+           precio x las piezas por caja del producto. Ese es un equivalente, no el precio de lista de
+           la caja: la pieza suelta suele costar mas. La bonificacion trae precio 0.
+  IGV    : el de la propia linea: tax_percent (18, o 0 en lo exonerado, tax_code = 'EXE_IGV'). Precio
+           con IGV = precio x (1 + tax_percent / 100).
   Montos : TotalSaleWithoutIGV = line_total, TaxAmount = tax_amount y TotalSaleWithIGV = line_gtotal
            (asi vienen del pedido).
   Desctos: DiscountP = el de la linea y PromotionDiscount = el de sus promociones. Los dos ya estan
@@ -127,7 +133,8 @@ BEGIN
         INSERT INTO dw.Orders (
             Period, DateKey, OrderCode, Item, ProductCode, CustomerCode, AddressCode, PortfolioCode, SellerCode,
             WarehouseCode, PromotionCode, IsBonus, Unit, Pieces, UnitMaxQuantity, UnitMinQuantity,
-            PriceBeforeDiscount, TotalSaleWithoutIGV, TaxPercent, TaxAmount, TotalSaleWithIGV,
+            UnitMaxPriceWithoutIGV, UnitMaxPriceWithIGV, UnitMinPriceWithoutIGV, UnitMinPriceWithIGV,
+            TotalSaleWithoutIGV, TaxPercent, TaxAmount, TotalSaleWithIGV,
             Cost, TotalCostWithoutIGV, TotalCostWithIGV,
             UnitMaxNoStock, UnitMinNoStock, NoStockWithoutIGV, NoStockWithIGV,
             DiscountPercentP, DiscountPWithoutIGV, DiscountPWithIGV,
@@ -150,9 +157,12 @@ BEGIN
             f.Pieces,
             IIF(f.Pieces = 1, q.Sold / f.ProductPieces, q.Sold),
             q.Sold * f.Pieces,
+            x.PriceMax,
+            x.PriceMax * f.Tax,
             pr.Price / f.Pieces,
+            pr.Price * f.Tax / f.Pieces,
             s.Sign * l.line_total,
-            l.tax_rate,
+            l.tax_percent,
             s.Sign * ISNULL(l.tax_amount, 0),
             s.Sign * l.line_gtotal,
             u.Cost / f.Pieces,
@@ -199,8 +209,9 @@ BEGIN
                                   ELSE 1 END)) s (Sign)
         CROSS APPLY (VALUES (ISNULL(NULLIF(l.conversion_factor, 0), 1),
                              ISNULL(NULLIF(p.sell_product_factor, 0), 1),
-                             1 + ISNULL(l.tax_rate, 0) / 100)) f (Pieces, ProductPieces, Tax)
+                             1 + ISNULL(l.tax_percent, 0) / 100)) f (Pieces, ProductPieces, Tax)
         CROSS APPLY (VALUES (COALESCE(l.price_before_discount, l.unit_price, 0))) pr (Price)
+        CROSS APPLY (VALUES (IIF(f.Pieces = 1, pr.Price * f.ProductPieces, pr.Price))) x (PriceMax)
         CROSS APPLY (VALUES (CASE WHEN l.line_type = 'BONIFICATION' OR l.discount_percent = 100
                                   THEN 1 ELSE 0 END)) b (IsBonus)
         CROSS APPLY (VALUES (s.Sign * l.quantity,
